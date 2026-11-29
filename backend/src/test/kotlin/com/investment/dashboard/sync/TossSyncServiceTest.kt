@@ -127,6 +127,25 @@ class TossSyncServiceTest {
     }
 
     @Test
+    @DisplayName("다시 동기화해도 이미 있던 보유 종목의 등록일은 처음 동기화한 날이고 새 종목은 그날이다")
+    fun resync_keeps_registered_on_of_existing_holding_and_dates_new_holding_with_sync_day() {
+        clock.set(OffsetDateTime.parse("2026-10-05T10:00+09:00").toInstant())
+        fake.givenHoldings(listOf(ganaElectronics))
+        syncService.run(SyncTrigger.MANUAL)
+        clock.set(OffsetDateTime.parse("2026-11-22T10:00+09:00").toInstant())
+        fake.givenHoldings(listOf(ganaElectronics, testEtf))
+
+        val run = syncService.run(SyncTrigger.MANUAL)
+
+        val tossAccountId = accountRepository.findByTossAccountSeq(1L)!!.id!!
+        assertThat(run.status).isEqualTo(SyncStatus.SUCCEEDED)
+        assertThat(holdingRepository.findByAccountIdAndSymbol(tossAccountId, "900110")?.registeredOn)
+            .isEqualTo(LocalDate.parse("2026-10-05"))
+        assertThat(holdingRepository.findByAccountIdAndSymbol(tossAccountId, "0000A0")?.registeredOn)
+            .isEqualTo(LocalDate.parse("2026-11-22"))
+    }
+
+    @Test
     @DisplayName("토스에서 사라진 거래는 다음 동기화 뒤 원장에서도 사라진다")
     fun transaction_gone_from_toss_is_removed_from_ledger() {
         fake.givenTransactions(threeRows)

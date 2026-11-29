@@ -42,8 +42,12 @@ class TossSnapshotWriter(
     ) {
         val now = OffsetDateTime.now(clock)
         val accountId = checkNotNull(findOrCreate(account).id)
+        val registeredOnBySymbol = holdingRepository.findByAccountId(accountId)
+            .associate { it.symbol to it.registeredOn }
         holdingRepository.deleteByAccountId(accountId)
-        holdingRepository.saveAll(holdings.map { it.toHolding(accountId, now) })
+        holdingRepository.saveAll(
+            holdings.map { it.toHolding(accountId, registeredOnBySymbol[it.symbol] ?: now.toLocalDate(), now) },
+        )
         ledgerEntryRepository.deleteByAccountIdAndSource(accountId, LedgerSource.TOSS)
         ledgerEntryRepository.saveAll(transactions.map { it.toLedgerEntry(accountId) })
         fxRateRepository.save(FxRate(USD, usdKrwRate, now))
@@ -58,9 +62,10 @@ class TossSnapshotWriter(
         )
 }
 
-private fun TossHolding.toHolding(accountId: Long, now: OffsetDateTime): Holding {
+private fun TossHolding.toHolding(accountId: Long, registeredOn: LocalDate, now: OffsetDateTime): Holding {
     val holding = Holding(accountId, symbol, name, marketCountry, currency, quantity)
     holding.averagePrice = averagePurchasePrice
+    holding.registeredOn = registeredOn
     holding.updatedAt = now
     return holding
 }

@@ -6,6 +6,7 @@ import com.investment.dashboard.common.NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.LocalDate
 import java.time.OffsetDateTime
 
 @Service
@@ -19,7 +20,9 @@ class ManualHoldingService(
     fun put(accountId: Long, symbol: String, request: PutHoldingRequest) {
         accountRepository.requireManualAccount(accountId)
         val holding = holdingRepository.findByAccountIdAndSymbol(accountId, symbol)
-            ?: Holding(accountId, symbol, request.name, KR, KRW, request.quantity)
+            ?: Holding(accountId, symbol, request.name, KR, KRW, request.quantity).also {
+                it.registeredOn = LocalDate.now(clock)
+            }
         holding.name = request.name
         holding.quantity = request.quantity
         holding.updatedAt = OffsetDateTime.now(clock)

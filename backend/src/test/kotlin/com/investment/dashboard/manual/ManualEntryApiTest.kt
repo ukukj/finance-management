@@ -420,7 +420,9 @@ class ManualEntryApiTest : ManualApiTestSupport() {
     @DisplayName("확인 대기 목록에는 이번 달까지 지급 월인데 입금이 없는 종목만 나온다")
     fun pending_dividends_list_only_pay_months_without_dividend() {
         val isaId = createIsa()
+        clock.set(OffsetDateTime.parse("2026-01-02T10:00+09:00").toInstant())
         putHolding(isaId, "458730", "100")
+        clock.set(OffsetDateTime.parse("2026-11-22T10:00+09:00").toInstant())
         putProfile(isaId, "458730", "120", listOf(1, 4, 7, 10))
         postDividend(isaId, "458730", "2026-01-30", "12000")
         postDividend(isaId, "458730", "2026-04-30", "12000")
@@ -438,7 +440,9 @@ class ManualEntryApiTest : ManualApiTestSupport() {
     @DisplayName("확인 대기 목록은 올해 1월부터 이번 달까지만 나온다")
     fun pending_dividends_cover_january_to_this_month() {
         val isaId = createIsa()
+        clock.set(OffsetDateTime.parse("2025-06-01T10:00+09:00").toInstant())
         putHolding(isaId, "458730", "100")
+        clock.set(OffsetDateTime.parse("2026-11-22T10:00+09:00").toInstant())
         putProfile(isaId, "458730", "120", listOf(1, 11, 12))
 
         mvc.get("/api/accounts/$isaId/pending-dividends").andExpect {

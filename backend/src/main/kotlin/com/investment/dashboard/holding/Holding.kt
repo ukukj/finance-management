@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.OffsetDateTime
 
 @Entity
@@ -37,6 +38,9 @@ class Holding(
 
     @Column(comment = "평균 매수가 (종목 통화)")
     var averagePrice: BigDecimal? = null
+
+    @Column(comment = "앱에 등록한 날")
+    lateinit var registeredOn: LocalDate
 
     @Column(comment = "갱신 시각")
     lateinit var updatedAt: OffsetDateTime

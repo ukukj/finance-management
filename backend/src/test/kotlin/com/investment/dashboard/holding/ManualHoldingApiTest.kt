@@ -13,6 +13,7 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.put
+import java.time.LocalDate
 import java.time.OffsetDateTime
 
 @SpringBootTest
@@ -68,6 +69,21 @@ class ManualHoldingApiTest : ManualApiTestSupport() {
         assertThat(holdings).hasSize(1)
         assertThat(holdings.first().name).isEqualTo("새 이름 ETF")
         assertThat(holdings.first().quantity).isEqualByComparingTo("150")
+    }
+
+    @Test
+    @DisplayName("수량을 고쳐도 등록한 날은 바뀌지 않는다")
+    fun registered_on_stays_when_quantity_changes() {
+        val isaId = createIsa()
+        clock.set(OffsetDateTime.parse("2026-03-01T10:00+09:00").toInstant())
+        putHolding(isaId, "458730", "100")
+        clock.set(OffsetDateTime.parse("2026-11-22T10:00+09:00").toInstant())
+
+        putHolding(isaId, "458730", "150")
+
+        val holding = holdingRepository.findByAccountIdAndSymbol(isaId, "458730")
+        assertThat(holding?.quantity).isEqualByComparingTo("150")
+        assertThat(holding?.registeredOn).isEqualTo(LocalDate.parse("2026-03-01"))
     }
 
     @Test
