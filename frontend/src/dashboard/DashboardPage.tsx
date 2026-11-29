@@ -5,6 +5,7 @@ import { routes } from "@/app/routes";
 import { useOnline } from "@/app/useOnline";
 import type { AuthSession } from "@/auth/session";
 import { Button } from "@/components/ui/button";
+import { usePendingDividends } from "@/mirae/usePendingDividends";
 import { useManualSync } from "@/sync/useManualSync";
 import { useNow } from "@/time/useNow";
 
@@ -12,9 +13,14 @@ import { earlyMonthPending, syncAlert } from "./derive";
 import { EarlyMonthNotice } from "./EarlyMonthNotice";
 import { HeaderMenu } from "./HeaderMenu";
 import { Headline } from "./Headline";
+import { HoldingList } from "./HoldingList";
+import { MonthlyBars } from "./MonthlyBars";
+import { PendingLink } from "./PendingLink";
 import { StatusBanner } from "./StatusBanner";
 import { SyncBar } from "./SyncBar";
+import { TaxCards } from "./TaxCards";
 import { useDashboard } from "./useDashboard";
+import { useTaxCards } from "./useTaxCards";
 
 function EmptyState({ online, failed }: { online: boolean; failed: boolean }) {
   if (!online) {
@@ -29,6 +35,8 @@ export function DashboardPage({ session }: { session: AuthSession }) {
   const now = useNow();
   const dashboard = useDashboard();
   const sync = useManualSync();
+  const taxCards = useTaxCards();
+  const pendingDividends = usePendingDividends();
   const [logoutFailed, setLogoutFailed] = useState(false);
   const data = dashboard.data;
   const failed = dashboard.isError || dashboard.failureCount > 0;
@@ -76,6 +84,10 @@ export function DashboardPage({ session }: { session: AuthSession }) {
           <SyncBar lastSucceededAt={data.sync.lastSucceededAt} online={online} sync={sync} />
           <Headline headline={data.headline} />
           {pending !== null && <EarlyMonthNotice pending={pending} online={online} sync={sync} />}
+          <MonthlyBars months={data.months} />
+          <PendingLink pending={pendingDividends} />
+          <HoldingList holdings={data.holdings} />
+          <TaxCards cards={taxCards.data} failed={taxCards.isError || taxCards.failureCount > 0} />
         </>
       )}
     </main>

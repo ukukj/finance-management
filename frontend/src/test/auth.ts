@@ -1,4 +1,4 @@
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 
 import type { components } from "@/api/schema.gen";
 
@@ -17,4 +17,8 @@ export function refreshRejected() {
 
 export function unauthorized() {
   return new HttpResponse(null, { status: 401 });
+}
+
+export function signedIn() {
+  return http.post("/api/auth/refresh", () => accessTokenIssued("t1"));
 }

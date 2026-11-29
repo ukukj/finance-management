@@ -1,16 +1,20 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApi } from "@/api/client";
 import { type AuthSession, createAuthSession } from "@/auth/session";
 import { accessTokenIssued, refreshRejected, unauthorized } from "@/test/auth";
-import { dashboardResponse, dashboardServes } from "@/test/dashboard";
+import { accountsServe, dashboardResponse, dashboardServes, noTaxAccounts, taxCardsServe } from "@/test/dashboard";
 import { server } from "@/test/server";
 
 import { App } from "./App";
 import { routes } from "./routes";
+
+beforeEach(() => {
+  server.use(taxCardsServe(noTaxAccounts), accountsServe([]));
+});
 
 function renderApp(session: AuthSession, path: string) {
   render(

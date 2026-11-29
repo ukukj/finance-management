@@ -14,6 +14,9 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-account-brokerage: var(--account-brokerage);
+  --color-account-isa: var(--account-isa);
+  --color-account-pension: var(--account-pension);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -71,6 +74,9 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --account-brokerage: oklch(0.55 0.11 185);
+  --account-isa: oklch(0.52 0.19 265);
+  --account-pension: oklch(0.62 0.15 55);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -107,6 +113,9 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
+    --account-brokerage: oklch(0.75 0.12 185);
+    --account-isa: oklch(0.7 0.15 265);
+    --account-pension: oklch(0.82 0.14 75);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);

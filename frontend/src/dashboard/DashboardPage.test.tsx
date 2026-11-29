@@ -10,7 +10,14 @@ import { PERSIST_KEY } from "@/app/queryClient";
 import { routes } from "@/app/routes";
 import { createAuthSession } from "@/auth/session";
 import { accessTokenIssued, refreshRejected } from "@/test/auth";
-import { dashboardResponse, dashboardServes, syncedRecently } from "@/test/dashboard";
+import {
+  accountsServe,
+  dashboardResponse,
+  dashboardServes,
+  noTaxAccounts,
+  syncedRecently,
+  taxCardsServe,
+} from "@/test/dashboard";
 import { server } from "@/test/server";
 
 type Schemas = components["schemas"];
@@ -19,6 +26,7 @@ const NOW = new Date("2026-12-02T09:00:00+09:00");
 
 beforeEach(() => {
   vi.setSystemTime(NOW);
+  server.use(taxCardsServe(noTaxAccounts), accountsServe([]));
 });
 
 afterEach(() => {
