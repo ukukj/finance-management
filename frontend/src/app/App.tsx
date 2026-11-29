@@ -12,6 +12,7 @@ import { createAppQueryCache } from "./queryClient";
 import { routes } from "./routes";
 
 const LoginPage = lazy(async () => ({ default: (await import("@/auth/LoginPage")).LoginPage }));
+const InputPage = lazy(async () => ({ default: (await import("@/mirae/InputPage")).InputPage }));
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -52,7 +53,14 @@ export function App({ session }: { session: AuthSession }) {
           />
           <Route element={<RequireAuth session={session} />}>
             <Route path={routes.dashboard} element={<DashboardPage session={session} />} />
-            <Route path={routes.input} element={<Placeholder title="입력" />} />
+            <Route
+              path={routes.input}
+              element={
+                <Suspense>
+                  <InputPage />
+                </Suspense>
+              }
+            />
             <Route path={routes.accounts} element={<Placeholder title="계좌 관리" />} />
           </Route>
         </Routes>

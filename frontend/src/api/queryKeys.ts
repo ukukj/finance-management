@@ -15,5 +15,6 @@ export const queryKeys = {
   pending: (accountId: number) => [queryRoots.pending, accountId] as const,
   holdings: (accountId: number) => [queryRoots.holdings, accountId] as const,
   ledgerEntries: (accountId: number) => [queryRoots.ledgerEntries, accountId] as const,
+  ledgerEntriesUpTo: (accountId: number, limit: number) => [queryRoots.ledgerEntries, accountId, limit] as const,
   syncLatest: [queryRoots.syncLatest] as const,
 };

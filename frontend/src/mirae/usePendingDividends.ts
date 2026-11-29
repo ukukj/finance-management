@@ -8,7 +8,7 @@ import type { components } from "@/api/schema.gen";
 
 type Schemas = components["schemas"];
 type MiraeKind = "ISA" | "PENSION_SAVINGS";
-type MiraeAccount = Schemas["AccountView"] & { kind: MiraeKind };
+export type MiraeAccount = Schemas["AccountView"] & { kind: MiraeKind };
 
 export interface PendingDividend {
   accountId: number;
@@ -28,7 +28,7 @@ function hasFailed(query: { isError: boolean; failureCount: number }): boolean {
   return query.isError || query.failureCount > 0;
 }
 
-function isMirae(account: Schemas["AccountView"]): account is MiraeAccount {
+export function isMirae(account: Schemas["AccountView"]): account is MiraeAccount {
   return account.broker === "MIRAE" && account.kind !== "BROKERAGE";
 }
 

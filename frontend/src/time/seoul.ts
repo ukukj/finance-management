@@ -29,3 +29,8 @@ export function formatSeoulDateTime(instant: Date): string {
   const parts = seoulParts.formatToParts(instant);
   return `${seoulPart(parts, "month")}월 ${seoulPart(parts, "day")}일 ${seoulPart(parts, "hour")}:${seoulPart(parts, "minute")}`;
 }
+
+export function seoulIsoDate(now: Date): string {
+  const { year, month, day } = seoulToday(now);
+  return `${String(year)}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
