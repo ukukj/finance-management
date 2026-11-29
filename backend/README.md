@@ -45,7 +45,7 @@ export APP_JWT_SECRET="$(openssl rand -base64 32)"
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-빈 DB 에서 띄우면 마이그레이션 V1~V6 을 적용하고 8080 포트에서 뜬다.
+빈 DB 에서 띄우면 `src/main/resources/db/migration` 의 마이그레이션을 모두 적용하고 8080 포트에서 뜬다.
 
 ```sh
 curl -sS http://localhost:8080/actuator/health
@@ -67,6 +67,12 @@ curl -sS http://localhost:8080/api/sync/latest -H "Authorization: Bearer $TOKEN"
 - 동기화가 도는 중에 다시 부르면 끝난 뒤 한 번 더 돈다. 이미 하나가 기다리는 중이면 그 요청은 버린다(응답은 그대로 202).
 - 앱을 멈출 때 도는 동기화는 최대 30초 기다리고, 기다리던 동기화는 버린다.
 - `GET /api/sync/latest` 는 마지막 실행의 상태·시작 시각·사유를 준다. 시각은 `+09:00` 이다. 토스 키 없이 실행했다면 `{"lastSucceededAt":null,"lastStatus":"FAILED","lastStartedAt":"2026-11-27T21:05:12.345678+09:00","lastFailureReason":"동기화 실패: 토스 키 없음"}` 꼴이다. `lastStartedAt` 값은 실행한 시각에 따라 다르다.
+
+## 프론트와 같이 띄우기
+
+프론트 개발 서버(`http://localhost:5173`)는 `/api` 요청을 API 모드(8080)로 넘긴다. 띄우는 순서, 토스 키를 키체인에서 읽는 법, 사파리 로그인 유지는 `frontend/README.md` 의 "로컬에서 끝까지 띄우기"에 있다.
+
+로컬 프로필은 refresh 쿠키에 Secure 를 붙이지 않는다(`app.cookie.secure: false`, 기본값 `true`).
 
 ## sync 모드
 
