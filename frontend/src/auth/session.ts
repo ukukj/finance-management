@@ -21,6 +21,7 @@ export interface AuthSession {
 }
 
 const REFRESH_LOCK = "refresh-token";
+const REFRESH_TIMEOUT_MS = 8000;
 
 function apiUrl(path: string): URL {
   return new URL(path, location.origin);
@@ -48,26 +49,30 @@ export function createAuthSession(baseFetch: typeof fetch = (input, init) => fet
     });
   }
 
-  async function signIn(response: Response) {
+  async function readAccessToken(response: Response): Promise<string> {
     const issued = (await response.json()) as Schemas["AccessTokenResponse"];
-    update(issued.accessToken, "signed-in");
+    return issued.accessToken;
   }
 
   async function requestNewAccessToken(): Promise<RestoreResult> {
-    let response: Response;
+    let issuedToken: string;
     try {
-      response = await baseFetch(apiUrl("/api/auth/refresh"), { method: "POST" });
+      const response = await baseFetch(apiUrl("/api/auth/refresh"), {
+        method: "POST",
+        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        update(null, "signed-out");
+        return "unauthenticated";
+      }
+      issuedToken = await readAccessToken(response);
     } catch {
       if (status === "unknown") {
         update(null, "offline");
       }
       return "offline";
     }
-    if (!response.ok) {
-      update(null, "signed-out");
-      return "unauthenticated";
-    }
-    await signIn(response);
+    update(issuedToken, "signed-in");
     return "ok";
   }
 
@@ -85,20 +90,14 @@ export function createAuthSession(baseFetch: typeof fetch = (input, init) => fet
     return request;
   }
 
-  async function login(username: string, password: string): Promise<LoginResult> {
-    const credentials: Schemas["LoginRequest"] = { username, password };
-    let response: Response;
-    try {
-      response = await baseFetch(apiUrl("/api/auth/login"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(credentials),
-      });
-    } catch {
-      return { kind: "server-error" };
-    }
+  async function requestLogin(credentials: Schemas["LoginRequest"]): Promise<LoginResult> {
+    const response = await baseFetch(apiUrl("/api/auth/login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credentials),
+    });
     if (response.ok) {
-      await signIn(response);
+      update(await readAccessToken(response), "signed-in");
       return { kind: "ok" };
     }
     if (response.status === 401) {
@@ -106,9 +105,18 @@ export function createAuthSession(baseFetch: typeof fetch = (input, init) => fet
     }
     if (response.status === 423) {
       const locked = (await response.json()) as Schemas["LoginLockedError"];
-      return { kind: "locked", lockedUntil: new Date(locked.lockedUntil) };
+      const lockedUntil = new Date(locked.lockedUntil);
+      return Number.isNaN(lockedUntil.getTime()) ? { kind: "server-error" } : { kind: "locked", lockedUntil };
     }
     return { kind: "server-error" };
+  }
+
+  async function login(username: string, password: string): Promise<LoginResult> {
+    try {
+      return await requestLogin({ username, password });
+    } catch {
+      return { kind: "server-error" };
+    }
   }
 
   return {
@@ -142,6 +150,9 @@ export function createAuthSession(baseFetch: typeof fetch = (input, init) => fet
         return response;
       }
       const refreshed = await refresh();
+      if (refreshed === "offline") {
+        throw new TypeError("토큰 재발급 실패 (네트워크)");
+      }
       return refreshed === "ok" ? baseFetch(authorize(retry)) : response;
     },
 

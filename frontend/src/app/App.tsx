@@ -1,18 +1,54 @@
-import { Route, Routes } from "react-router";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Route, Routes } from "react-router";
 
+import { ApiContext } from "@/api/ApiContext";
+import { createApi } from "@/api/client";
 import { LoginPage } from "@/auth/LoginPage";
 import { RequireAuth } from "@/auth/RequireAuth";
 import type { AuthSession } from "@/auth/session";
+import { DashboardPage } from "@/dashboard/DashboardPage";
 
+import { createAppQueryCache } from "./queryClient";
 import { routes } from "./routes";
 
-export function App({ session }: { session: AuthSession }) {
+function Placeholder({ title }: { title: string }) {
   return (
-    <Routes>
-      <Route path={routes.login} element={<LoginPage session={session} />} />
-      <Route element={<RequireAuth session={session} />}>
-        <Route path={routes.dashboard} element={<h1 className="p-4 text-2xl font-semibold">배당</h1>} />
-      </Route>
-    </Routes>
+    <main className="mx-auto flex w-full max-w-240 flex-col gap-4 p-4">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      <Link to={routes.dashboard} className="text-sm underline underline-offset-4">
+        배당
+      </Link>
+    </main>
+  );
+}
+
+export function App({ session }: { session: AuthSession }) {
+  const [cache] = useState(createAppQueryCache);
+  const api = useMemo(() => createApi(session), [session]);
+
+  useEffect(
+    () =>
+      session.subscribe(() => {
+        if (session.status === "signed-out") {
+          void cache.clear();
+        }
+      }),
+    [session, cache],
+  );
+
+  return (
+    <PersistQueryClientProvider client={cache.queryClient} persistOptions={cache.persistOptions}>
+      <ApiContext value={api}>
+        <Routes>
+          <Route path={routes.login} element={<LoginPage session={session} />} />
+          <Route element={<RequireAuth session={session} />}>
+            <Route path={routes.dashboard} element={<DashboardPage session={session} />} />
+            <Route path={routes.input} element={<Placeholder title="입력" />} />
+            <Route path={routes.accounts} element={<Placeholder title="계좌 관리" />} />
+          </Route>
+        </Routes>
+      </ApiContext>
+    </PersistQueryClientProvider>
   );
 }

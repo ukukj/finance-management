@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 
 import type { AuthSession, LoginResult } from "./session";
 
+const SERVER_ERROR = "서버 오류로 로그인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+
 const lockTime = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
   hour: "2-digit",
@@ -22,7 +24,7 @@ function failureMessage(result: Exclude<LoginResult, { kind: "ok" }>): string {
     case "locked":
       return `로그인 시도가 많아 ${lockTime.format(result.lockedUntil)}까지 막혔습니다.`;
     case "server-error":
-      return "서버 오류로 로그인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+      return SERVER_ERROR;
   }
 }
 
@@ -35,13 +37,18 @@ export function LoginPage({ session }: { session: AuthSession }) {
 
   async function submit() {
     setSubmitting(true);
-    const result = await session.login(username, password);
-    setSubmitting(false);
-    if (result.kind === "ok") {
-      void navigate(routes.dashboard, { replace: true });
-      return;
+    try {
+      const result = await session.login(username, password);
+      if (result.kind === "ok") {
+        void navigate(routes.dashboard, { replace: true });
+        return;
+      }
+      setError(failureMessage(result));
+    } catch {
+      setError(SERVER_ERROR);
+    } finally {
+      setSubmitting(false);
     }
-    setError(failureMessage(result));
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {

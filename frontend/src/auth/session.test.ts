@@ -229,10 +229,57 @@ describe("인증 세션", () => {
     const session = createAuthSession();
     await session.login("owner", "pw-1234");
 
-    await createApi(session).GET("/api/dashboard");
+    await expect(createApi(session).GET("/api/dashboard")).rejects.toThrow();
 
     expect(session.status).toBe("signed-in");
     expect(session.accessToken).toBe("t1");
+  });
+
+  it("로그인한 뒤 401 의 재발급이 네트워크에서 실패하면 API 호출은 옛 401 대신 네트워크 오류로 실패한다", async () => {
+    server.use(
+      loginIssues("t1"),
+      http.post("/api/auth/refresh", () => HttpResponse.error()),
+      http.get("/api/dashboard", unauthorized),
+    );
+    const session = createAuthSession();
+    await session.login("owner", "pw-1234");
+
+    const call = createApi(session).GET("/api/dashboard");
+
+    await expect(call).rejects.toBeInstanceOf(TypeError);
+    await expect(call).rejects.toThrow(/^토큰 재발급 실패 \(네트워크\)$/);
+  });
+
+  it("재발급 요청이 8초 안에 끝나지 않으면 restore 는 offline 이다", async () => {
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation(() => AbortSignal.abort(new DOMException("signal timed out", "TimeoutError")));
+    onTestFinished(() => {
+      timeout.mockRestore();
+    });
+    server.use(http.post("/api/auth/refresh", () => new Promise<never>(() => undefined)));
+    const session = createAuthSession();
+
+    const result = await session.restore();
+
+    expect(result).toBe("offline");
+    expect(session.status).toBe("offline");
+    expect(timeout).toHaveBeenCalledWith(8000);
+  });
+
+  it("재발급 응답 본문을 끝까지 읽지 못하면 restore 는 offline 이다", async () => {
+    server.use(
+      http.post(
+        "/api/auth/refresh",
+        () => new HttpResponse('{"accessToken":"t1","expi', { headers: { "Content-Type": "application/json" } }),
+      ),
+    );
+    const session = createAuthSession();
+
+    const result = await session.restore();
+
+    expect(result).toBe("offline");
+    expect(session.accessToken).toBeNull();
   });
 
   it("재발급이 서버 오류면 restore 는 unauthenticated 이다", async () => {

@@ -5,7 +5,12 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { API_CONTRACT_HASH } from "./apiContractHash.ts";
+
 export default defineConfig({
+  define: {
+    __API_CONTRACT_HASH__: JSON.stringify(API_CONTRACT_HASH),
+  },
   plugins: [
     react(),
     tailwindcss(),

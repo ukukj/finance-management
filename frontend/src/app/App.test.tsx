@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createApi } from "@/api/client";
 import { type AuthSession, createAuthSession } from "@/auth/session";
 import { accessTokenIssued, refreshRejected, unauthorized } from "@/test/auth";
+import { dashboardResponse, dashboardServes } from "@/test/dashboard";
 import { server } from "@/test/server";
 
 import { App } from "./App";
@@ -21,7 +22,10 @@ function renderApp(session: AuthSession, path: string) {
 
 describe("앱 시작과 로그인 유지", () => {
   it("앱을 열 때 refresh 쿠키가 유효하면 로그인 화면 없이 첫 화면이 열린다", async () => {
-    server.use(http.post("/api/auth/refresh", () => accessTokenIssued("t1")));
+    server.use(
+      http.post("/api/auth/refresh", () => accessTokenIssued("t1")),
+      dashboardServes(dashboardResponse()),
+    );
 
     renderApp(createAuthSession(), routes.dashboard);
 
@@ -38,7 +42,10 @@ describe("앱 시작과 로그인 유지", () => {
   });
 
   it("앱을 열 때 네트워크가 없으면 로그인 화면 대신 앱을 연다", async () => {
-    server.use(http.post("/api/auth/refresh", () => HttpResponse.error()));
+    server.use(
+      http.post("/api/auth/refresh", () => HttpResponse.error()),
+      http.get("/api/dashboard", () => HttpResponse.error()),
+    );
 
     renderApp(createAuthSession(), routes.dashboard);
 
@@ -51,6 +58,7 @@ describe("앱 시작과 로그인 유지", () => {
     server.use(
       http.post("/api/auth/refresh", () => HttpResponse.error(), { once: true }),
       http.post("/api/auth/refresh", refreshAfterOnline),
+      http.get("/api/dashboard", () => HttpResponse.error()),
     );
     renderApp(createAuthSession(), routes.dashboard);
     await screen.findByRole("heading", { name: "배당" });
@@ -100,6 +108,7 @@ describe("앱 시작과 로그인 유지", () => {
     server.use(
       http.post("/api/auth/refresh", () => refreshRejected()),
       http.post("/api/auth/login", () => accessTokenIssued("t1")),
+      dashboardServes(dashboardResponse()),
     );
     renderApp(createAuthSession(), routes.login);
 
