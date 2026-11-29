@@ -1,10 +1,14 @@
 package com.investment.dashboard.auth
 
 import com.investment.dashboard.common.ApiError
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.CookieValue
@@ -26,6 +30,18 @@ class AuthController(
 ) {
 
     @PostMapping("/login")
+    @ApiResponse(
+        responseCode = "200",
+        content = [Content(mediaType = JSON, schema = Schema(implementation = AccessTokenResponse::class))],
+    )
+    @ApiResponse(
+        responseCode = "401",
+        content = [Content(mediaType = JSON, schema = Schema(implementation = ApiError::class))],
+    )
+    @ApiResponse(
+        responseCode = "423",
+        content = [Content(mediaType = JSON, schema = Schema(implementation = LoginLockedError::class))],
+    )
     fun login(@RequestBody request: LoginRequest): ResponseEntity<Any> =
         when (val result = lockout.attempt(request.username, request.password)) {
             LoginResult.Success -> tokens(refreshTokens.issue())
@@ -38,6 +54,14 @@ class AuthController(
         }
 
     @PostMapping("/refresh")
+    @ApiResponse(
+        responseCode = "200",
+        content = [Content(mediaType = JSON, schema = Schema(implementation = AccessTokenResponse::class))],
+    )
+    @ApiResponse(
+        responseCode = "401",
+        content = [Content(mediaType = JSON, schema = Schema(implementation = ApiError::class))],
+    )
     fun refresh(@CookieValue(RefreshCookie.NAME, required = false) token: String?): ResponseEntity<Any> {
         val rotated = refreshTokens.rotate(token)
             ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -46,6 +70,7 @@ class AuthController(
     }
 
     @PostMapping("/logout")
+    @ApiResponse(responseCode = "204", content = [Content()])
     fun logout(@CookieValue(RefreshCookie.NAME, required = false) token: String?): ResponseEntity<Unit> {
         refreshTokens.revoke(token)
         return ResponseEntity.noContent()
@@ -63,3 +88,5 @@ class AuthController(
             .body(accessTokens.issue(properties.username))
     }
 }
+
+private const val JSON = MediaType.APPLICATION_JSON_VALUE
