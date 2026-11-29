@@ -1,6 +1,6 @@
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 
 import { ApiContext } from "@/api/ApiContext";
 import { createApi } from "@/api/client";
@@ -13,17 +13,7 @@ import { routes } from "./routes";
 
 const LoginPage = lazy(async () => ({ default: (await import("@/auth/LoginPage")).LoginPage }));
 const InputPage = lazy(async () => ({ default: (await import("@/mirae/InputPage")).InputPage }));
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <main className="mx-auto flex w-full max-w-240 flex-col gap-4 p-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <Link to={routes.dashboard} className="text-sm underline underline-offset-4">
-        배당
-      </Link>
-    </main>
-  );
-}
+const AccountsPage = lazy(async () => ({ default: (await import("@/accounts/AccountsPage")).AccountsPage }));
 
 export function App({ session }: { session: AuthSession }) {
   const [cache] = useState(createAppQueryCache);
@@ -61,7 +51,14 @@ export function App({ session }: { session: AuthSession }) {
                 </Suspense>
               }
             />
-            <Route path={routes.accounts} element={<Placeholder title="계좌 관리" />} />
+            <Route
+              path={routes.accounts}
+              element={
+                <Suspense>
+                  <AccountsPage />
+                </Suspense>
+              }
+            />
           </Route>
         </Routes>
       </ApiContext>
