@@ -12,3 +12,7 @@ ktlint_code_style = intellij_idea
 ij_kotlin_packages_to_use_import_on_demand =
 ij_kotlin_name_count_to_use_star_import = 2147483647
 ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+
+[*.{ts,tsx,js,json,css,html}]
+indent_style = space
+indent_size = 2
