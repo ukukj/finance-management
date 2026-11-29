@@ -410,6 +410,70 @@
         ]
       }
     },
+    "/api/accounts/{id}/holdings": {
+      "get": {
+        "operationId": "holdings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HoldingView"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "account-read-controller"
+        ]
+      }
+    },
     "/api/accounts/{id}/holdings/{symbol}": {
       "delete": {
         "operationId": "delete",
@@ -542,6 +606,82 @@
         },
         "tags": [
           "manual-holding-controller"
+        ]
+      }
+    },
+    "/api/accounts/{id}/ledger-entries": {
+      "get": {
+        "operationId": "manualEntries",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 200,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualLedgerEntryView"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "account-read-controller"
         ]
       }
     },
@@ -1409,6 +1549,37 @@
           "date"
         ]
       },
+      "DividendProfileView": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "payMonths": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "perShare": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "payMonths",
+          "perShare",
+          "source"
+        ]
+      },
       "Headline": {
         "type": "object",
         "properties": {
@@ -1510,6 +1681,39 @@
           "currency",
           "name",
           "needsDividendInfo",
+          "symbol"
+        ]
+      },
+      "HoldingView": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DividendProfileView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "name",
+          "quantity",
           "symbol"
         ]
       },
@@ -1631,6 +1835,57 @@
           "amount",
           "date",
           "symbol"
+        ]
+      },
+      "ManualLedgerEntryView": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "BUY",
+              "SELL",
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "EXCHANGE_IN",
+              "EXCHANGE_OUT",
+              "DIVIDEND",
+              "INTEREST",
+              "FEE",
+              "SECURITIES_TRANSFER_IN",
+              "SECURITIES_TRANSFER_OUT"
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "date",
+          "id",
+          "type"
         ]
       },
       "MeResponse": {
