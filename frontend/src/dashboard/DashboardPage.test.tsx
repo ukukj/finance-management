@@ -270,6 +270,21 @@ describe("오프라인과 서버 연결 실패", () => {
     expect(within(figure("올해 받은 배당")).getByText("1,284,000원")).toBeInTheDocument();
     expect(screen.queryByText("오프라인")).not.toBeInTheDocument();
   });
+
+  it("앱을 열 때 재발급이 서버 오류(5xx)면 로그인 화면 대신 저장한 숫자를 보여 준다", async () => {
+    server.use(signedIn(), dashboardServes(dashboardResponse()));
+    await openAndPersistThenClose();
+    server.use(
+      http.post("/api/auth/refresh", () => new HttpResponse(null, { status: 502 })),
+      http.get("/api/dashboard", () => new HttpResponse(null, { status: 502 })),
+    );
+
+    renderApp();
+
+    expect(await screen.findByText("1,284,000원")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "로그인" })).not.toBeInTheDocument();
+    expect(localStorage.getItem(PERSIST_KEY)).toContain("1284000");
+  });
 });
 
 describe("기기 저장본", () => {
@@ -303,6 +318,22 @@ describe("기기 저장본", () => {
     expect(screen.queryByText("1,284,000원")).not.toBeInTheDocument();
     response.open();
     expect(await screen.findByText("마지막 동기화 12월 2일 08:30")).toBeInTheDocument();
+  });
+
+  it("서버가 오래 꺼져 재시도가 다 실패해도 기기에 저장한 대시보드 숫자는 남는다", async () => {
+    server.use(signedIn(), dashboardServes(dashboardResponse()));
+    await openAndPersistThenClose();
+    server.use(
+      http.post("/api/auth/refresh", () => new HttpResponse(null, { status: 502 })),
+      http.get("/api/dashboard", () => new HttpResponse(null, { status: 502 })),
+    );
+    vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
+    renderApp();
+    await screen.findByText("1,284,000원");
+
+    await passTime(60_000);
+
+    expect(localStorage.getItem(PERSIST_KEY)).toContain("1284000");
   });
 
   it("세션이 만료돼 로그인 화면으로 가면 기기에 저장한 대시보드 데이터를 지운다", async () => {

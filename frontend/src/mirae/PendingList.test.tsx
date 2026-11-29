@@ -97,7 +97,7 @@ describe("미래에셋 확인 대기 목록", () => {
               accountKind: "ISA",
               symbol: "X1",
               name: "가상배당A",
-              lastPaidDate: "2026-11-04",
+              lastPaidDate: "2026-11-01",
             }),
           ],
         }),
@@ -108,7 +108,7 @@ describe("미래에셋 확인 대기 목록", () => {
     renderInputPage();
 
     const item = await findPendingItem("2026년 12월", "ISA 가상배당A");
-    expect(within(item).getByLabelText("날짜")).toHaveValue("2026-12-04");
+    expect(within(item).getByLabelText("날짜")).toHaveValue("2026-12-01");
     expect(within(item).getByLabelText("금액")).toHaveValue(21000);
     expect(within(item).getByText("예상 21,000원")).toBeInTheDocument();
   });

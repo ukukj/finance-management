@@ -54,6 +54,13 @@ export function createAuthSession(baseFetch: typeof fetch = (input, init) => fet
     return issued.accessToken;
   }
 
+  function refreshUnavailable(): RestoreResult {
+    if (status === "unknown") {
+      update(null, "offline");
+    }
+    return "offline";
+  }
+
   async function requestNewAccessToken(): Promise<RestoreResult> {
     let issuedToken: string;
     try {
@@ -61,16 +68,16 @@ export function createAuthSession(baseFetch: typeof fetch = (input, init) => fet
         method: "POST",
         signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       });
+      if (response.status >= 500) {
+        return refreshUnavailable();
+      }
       if (!response.ok) {
         update(null, "signed-out");
         return "unauthenticated";
       }
       issuedToken = await readAccessToken(response);
     } catch {
-      if (status === "unknown") {
-        update(null, "offline");
-      }
-      return "offline";
+      return refreshUnavailable();
     }
     update(issuedToken, "signed-in");
     return "ok";

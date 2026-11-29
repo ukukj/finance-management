@@ -1,5 +1,5 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
 
 import { queryRoots } from "@/api/queryKeys";
@@ -31,8 +31,7 @@ export function createAppQueryCache(): AppQueryCache {
       maxAge: CACHE_MAX_AGE_MS,
       buster: __API_CONTRACT_HASH__,
       dehydrateOptions: {
-        shouldDehydrateQuery: (query) =>
-          defaultShouldDehydrateQuery(query) && persistedRoots.includes(query.queryKey[0]),
+        shouldDehydrateQuery: (query) => query.state.data !== undefined && persistedRoots.includes(query.queryKey[0]),
       },
     },
     clear: async () => {

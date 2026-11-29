@@ -6,7 +6,8 @@ export function prefillDate(month: string, lastPaidDate: string | null, today: s
   const lastDay = lastDayOf(month);
   if (lastPaidDate !== null) {
     const day = Math.min(Number(lastPaidDate.slice(8, 10)), lastDay);
-    return `${month}-${String(day).padStart(2, "0")}`;
+    const sameDay = `${month}-${String(day).padStart(2, "0")}`;
+    return sameDay > today ? today : sameDay;
   }
   if (today.startsWith(`${month}-`)) {
     return today;

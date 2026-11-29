@@ -282,12 +282,29 @@ describe("인증 세션", () => {
     expect(session.accessToken).toBeNull();
   });
 
-  it("재발급이 서버 오류면 restore 는 unauthenticated 이다", async () => {
+  it("재발급이 서버 오류면 restore 는 offline 이다", async () => {
     server.use(http.post("/api/auth/refresh", serverError));
     const session = createAuthSession();
 
     const result = await session.restore();
 
-    expect(result).toBe("unauthenticated");
+    expect(result).toBe("offline");
+  });
+
+  it("로그인 중 재발급이 서버 오류(5xx)면 토큰을 지우지 않고 네트워크 오류로 알린다", async () => {
+    server.use(
+      loginIssues("t1"),
+      http.post("/api/auth/refresh", serverError),
+      http.get("/api/dashboard", unauthorized),
+    );
+    const session = createAuthSession();
+    await session.login("owner", "pw-1234");
+
+    const call = createApi(session).GET("/api/dashboard");
+
+    await expect(call).rejects.toBeInstanceOf(TypeError);
+    await expect(call).rejects.toThrow(/^토큰 재발급 실패 \(네트워크\)$/);
+    expect(session.status).toBe("signed-in");
+    expect(session.accessToken).toBe("t1");
   });
 });
