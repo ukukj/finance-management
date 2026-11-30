@@ -628,12 +628,14 @@ class DashboardServiceTest {
 
     private fun krHolding(accountId: Long, symbol: String, quantity: String): Holding = holdingRepository.save(
         Holding(accountId, symbol, "테스트 국내 종목", "KR", "KRW", BigDecimal(quantity)).apply {
+            registeredOn = LocalDate.parse("2026-01-02")
             updatedAt = OffsetDateTime.parse("2026-11-22T06:00+09:00")
         },
     )
 
     private fun usHolding(accountId: Long, symbol: String, quantity: String): Holding = holdingRepository.save(
         Holding(accountId, symbol, "테스트 배당 ETF", "US", "USD", BigDecimal(quantity)).apply {
+            registeredOn = LocalDate.parse("2026-01-02")
             updatedAt = OffsetDateTime.parse("2026-11-22T06:00+09:00")
         },
     )

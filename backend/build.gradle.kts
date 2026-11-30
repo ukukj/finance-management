@@ -66,6 +66,11 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+tasks.test {
+    systemProperty("openapi.update", project.hasProperty("updateOpenApi"))
+    inputs.files("../openapi/dashboard-api.json").withPropertyName("openApiDocument")
+}
+
 ktlint {
     version.set("1.8.0")
 }

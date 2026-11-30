@@ -2,3 +2,7 @@
 .env*
 docs/
 .toss-probe/
+frontend/node_modules/
+frontend/dist/
+frontend/dev-dist/
+frontend/src/api/schema.gen.ts

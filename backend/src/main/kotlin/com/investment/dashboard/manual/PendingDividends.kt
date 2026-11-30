@@ -23,10 +23,11 @@ object PendingDividends {
             .map { it.symbol to YearMonth.from(it.settlementDate) }
             .toSet()
         val profileBySymbol = profiles.associateBy { it.symbol }
-        val from = YearMonth.of(today.year, 1)
         val to = YearMonth.from(today)
+        val windowStart = if (today.monthValue == 1) to.minusMonths(1) else YearMonth.of(today.year, 1)
         return holdings
             .flatMap { holding ->
+                val from = maxOf(windowStart, YearMonth.from(holding.registeredOn))
                 profileBySymbol[holding.symbol]
                     ?.let { DividendEstimator.forecast(holding, kind, it, from, to) }
                     .orEmpty()

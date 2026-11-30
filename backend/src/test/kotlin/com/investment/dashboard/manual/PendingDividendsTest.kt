@@ -34,9 +34,72 @@ class PendingDividendsTest {
         )
     }
 
+    @Test
+    @DisplayName("등록한 달보다 앞선 지급 월은 확인 대기에 없다")
+    fun pay_months_before_registration_month_are_not_pending() {
+        val holdings = listOf(holdingRegisteredOn("2026-11-10"))
+
+        val pending = PendingDividends.of(
+            AccountKind.ISA,
+            holdings,
+            listOf(monthlyProfile()),
+            emptyList(),
+            LocalDate.parse("2026-11-22"),
+        )
+
+        assertThat(pending.map { it.month }).containsExactlyInAnyOrder(YearMonth.parse("2026-11"))
+    }
+
+    @Test
+    @DisplayName("1월에는 지난해 12월 미확인 건도 확인 대기에 있다")
+    fun january_keeps_last_december_pending() {
+        val holdings = listOf(holdingRegisteredOn("2026-06-01"))
+
+        val pending = PendingDividends.of(
+            AccountKind.ISA,
+            holdings,
+            listOf(monthlyProfile()),
+            emptyList(),
+            LocalDate.parse("2027-01-05"),
+        )
+
+        assertThat(pending.map { it.month }).containsExactlyInAnyOrder(
+            YearMonth.parse("2026-12"),
+            YearMonth.parse("2027-01"),
+        )
+    }
+
+    @Test
+    @DisplayName("1월이 아니면 지난해 건은 확인 대기에 없다")
+    fun months_after_january_drop_last_year() {
+        val holdings = listOf(holdingRegisteredOn("2026-06-01"))
+
+        val pending = PendingDividends.of(
+            AccountKind.ISA,
+            holdings,
+            listOf(monthlyProfile()),
+            emptyList(),
+            LocalDate.parse("2027-02-05"),
+        )
+
+        assertThat(pending.map { it.month }).containsExactlyInAnyOrder(
+            YearMonth.parse("2027-01"),
+            YearMonth.parse("2027-02"),
+        )
+    }
+
     private fun holding(symbol: String, quantity: String) =
-        Holding(1L, symbol, "테스트 ETF", "KR", "KRW", BigDecimal(quantity))
+        Holding(1L, symbol, "테스트 ETF", "KR", "KRW", BigDecimal(quantity)).apply {
+            registeredOn = LocalDate.parse("2026-01-02")
+        }
+
+    private fun holdingRegisteredOn(registeredOn: String) =
+        Holding(1L, "458730", "테스트 ETF", "KR", "KRW", BigDecimal("100")).apply {
+            this.registeredOn = LocalDate.parse(registeredOn)
+        }
 
     private fun profile(symbol: String, perShare: String, payMonths: String) =
         DividendProfile(1L, symbol, BigDecimal(perShare), "KRW", payMonths, BigDecimal.ONE)
+
+    private fun monthlyProfile() = profile("458730", "120", "1,2,3,4,5,6,7,8,9,10,11,12")
 }

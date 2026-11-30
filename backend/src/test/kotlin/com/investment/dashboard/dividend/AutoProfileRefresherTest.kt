@@ -168,6 +168,7 @@ class AutoProfileRefresherTest {
 
     private fun holding(symbol: String) =
         Holding(tossAccountId, symbol, "테스트 배당 ETF", "US", "USD", BigDecimal("100")).apply {
+            registeredOn = LocalDate.parse("2026-01-02")
             updatedAt = OffsetDateTime.parse("2026-11-22T10:00+09:00")
         }
 

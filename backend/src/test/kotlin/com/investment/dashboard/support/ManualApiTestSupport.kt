@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import java.math.BigDecimal
 import java.nio.charset.StandardCharsets
+import java.time.LocalDate
 import java.time.OffsetDateTime
 
 open class ManualApiTestSupport {
@@ -96,8 +97,18 @@ open class ManualApiTestSupport {
         return idOf(result)
     }
 
+    protected fun postDeposit(accountId: Long, date: String, amount: String): Long {
+        val result = mvc.post("/api/accounts/$accountId/deposits") {
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"date":"$date","amount":$amount}"""
+        }.andExpect { status { isCreated() } }.andReturn()
+        return idOf(result)
+    }
+
     protected fun usdHolding(accountId: Long, symbol: String): Holding {
         val holding = Holding(accountId, symbol, "테스트 미국 ETF", "US", "USD", BigDecimal("100"))
+        holding.registeredOn = LocalDate.parse("2026-01-02")
         holding.updatedAt = OffsetDateTime.parse("2026-11-01T06:00+09:00")
         return holding
     }
