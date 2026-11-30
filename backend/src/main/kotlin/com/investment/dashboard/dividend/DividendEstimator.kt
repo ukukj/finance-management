@@ -7,7 +7,9 @@ import com.investment.dashboard.ledger.isValidDividend
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
+import java.util.SortedSet
 
 object DividendEstimator {
 
@@ -30,7 +32,7 @@ object DividendEstimator {
             symbol = symbol,
             currency = latestHeld.currency,
             perShare = latestHeld.amount.divide(latestHeld.quantity, RATIO_SCALE, RoundingMode.HALF_UP),
-            payMonths = recent.map { it.date.monthValue }.toSortedSet(),
+            payMonths = recent.payMonths(),
             netRatio = recent.netRatio(),
             perShareBasisDate = latestHeld.date,
         )
@@ -75,10 +77,19 @@ private class HeldRound(val date: LocalDate, sameDay: List<Payout>, val quantity
 private fun LedgerEntry.toPayout(): Payout =
     Payout(settlementDate, checkNotNull(amount), checkNotNull(netAmount), currency)
 
+// 받은 달이 2개 이상이고 한 달도 빠짐없이 이어지면 월배당으로 보고 12개월 모두를 지급 월로 쓴다.
+// 보유한 지 1년이 안 된 월배당 종목이 아직 받아 보지 않은 달을 지급 월에서 빠뜨리지 않게 한다.
+private fun List<Payout>.payMonths(): SortedSet<Int> {
+    val paidMonths = map { YearMonth.from(it.date) }.toSortedSet()
+    val monthly = paidMonths.size >= 2 && paidMonths.zipWithNext().all { (a, b) -> a.plusMonths(1) == b }
+    return if (monthly) ALL_MONTHS.toSortedSet() else paidMonths.map { it.monthValue }.toSortedSet()
+}
+
 private fun List<Payout>.netRatio(): BigDecimal =
     sumOf { it.netAmount }.divide(sumOf { it.amount }, RATIO_SCALE, RoundingMode.HALF_UP)
 
 private const val RECENT_MONTHS = 12L
+private val ALL_MONTHS = Month.entries.map { it.value }
 private const val STALE_MONTHS = 13L
 private const val RATIO_SCALE = 6
 private const val MONEY_SCALE = 4

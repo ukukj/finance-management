@@ -177,6 +177,64 @@ class DividendEstimatorTest {
     }
 
     @Test
+    @DisplayName("연속한 두 달에 배당을 받았으면 월배당으로 보고 12개월 모두를 지급 월로 쓴다")
+    fun two_consecutive_months_mean_monthly_payer() {
+        val entries = listOf(
+            buy("SCHD", "100", "2026-09-10"),
+            dividendOn("SCHD", "2026-10-02"),
+            dividendOn("SCHD", "2026-11-03"),
+        )
+
+        val profile = DividendEstimator.autoProfile(entries, "SCHD", LocalDate.parse("2026-11-30"))
+
+        assertThat(profile?.payMonths).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+    }
+
+    @Test
+    @DisplayName("해를 넘겨 이어진 달도 연속으로 보고 월배당으로 친다")
+    fun consecutive_months_across_year_end_mean_monthly_payer() {
+        val entries = listOf(
+            buy("SCHD", "100", "2025-11-10"),
+            dividendOn("SCHD", "2025-12-02"),
+            dividendOn("SCHD", "2026-01-05"),
+            dividendOn("SCHD", "2026-02-03"),
+        )
+
+        val profile = DividendEstimator.autoProfile(entries, "SCHD", LocalDate.parse("2026-02-20"))
+
+        assertThat(profile?.payMonths).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+    }
+
+    @Test
+    @DisplayName("받은 달 사이에 빈 달이 있으면 월배당으로 보지 않고 받은 달만 지급 월로 쓴다")
+    fun gap_between_paid_months_keeps_observed_months() {
+        val entries = listOf(
+            buy("SCHD", "100", "2026-08-10"),
+            dividendOn("SCHD", "2026-09-02"),
+            dividendOn("SCHD", "2026-10-02"),
+            dividendOn("SCHD", "2026-12-02"),
+        )
+
+        val profile = DividendEstimator.autoProfile(entries, "SCHD", LocalDate.parse("2026-12-20"))
+
+        assertThat(profile?.payMonths).containsExactly(9, 10, 12)
+    }
+
+    @Test
+    @DisplayName("한 달에 두 번 받은 것은 연속한 두 달로 치지 않는다")
+    fun two_payouts_in_one_month_are_not_monthly() {
+        val entries = listOf(
+            buy("SCHD", "100", "2026-02-10"),
+            dividendOn("SCHD", "2026-03-02"),
+            dividendOn("SCHD", "2026-03-30"),
+        )
+
+        val profile = DividendEstimator.autoProfile(entries, "SCHD", LocalDate.parse("2026-04-20"))
+
+        assertThat(profile?.payMonths).containsExactly(3)
+    }
+
+    @Test
     @DisplayName("마지막 배당일보다 정확히 12개월 앞선 배당은 세후 비율에 넣지 않는다")
     fun dividend_exactly_twelve_months_before_last_dividend_is_left_out_of_net_ratio() {
         val entries = listOf(
