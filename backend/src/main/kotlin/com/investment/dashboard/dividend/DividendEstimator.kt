@@ -77,8 +77,6 @@ private class HeldRound(val date: LocalDate, sameDay: List<Payout>, val quantity
 private fun LedgerEntry.toPayout(): Payout =
     Payout(settlementDate, checkNotNull(amount), checkNotNull(netAmount), currency)
 
-// 받은 달이 2개 이상이고 한 달도 빠짐없이 이어지면 월배당으로 보고 12개월 모두를 지급 월로 쓴다.
-// 보유한 지 1년이 안 된 월배당 종목이 아직 받아 보지 않은 달을 지급 월에서 빠뜨리지 않게 한다.
 private fun List<Payout>.payMonths(): SortedSet<Int> {
     val paidMonths = map { YearMonth.from(it.date) }.toSortedSet()
     val monthly = paidMonths.size >= 2 && paidMonths.zipWithNext().all { (a, b) -> a.plusMonths(1) == b }
