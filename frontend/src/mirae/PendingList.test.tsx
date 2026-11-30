@@ -113,6 +113,30 @@ describe("미래에셋 확인 대기 목록", () => {
     expect(within(item).getByText("예상 21,000원")).toBeInTheDocument();
   });
 
+  it("발표된 지급일이 지났으면 지난 입금일 대신 그 지급일로 날짜를 채운다", async () => {
+    server.use(
+      dashboardServes(
+        dashboardResponse({
+          holdings: [
+            holdingRow({
+              accountId: 2,
+              accountKind: "ISA",
+              symbol: "X1",
+              name: "가상배당A",
+              lastPaidDate: "2026-11-01",
+            }),
+          ],
+        }),
+      ),
+      pendingServes(2, [{ symbol: "X1", month: "2026-12", expectedKrw: 21000, payDate: "2026-12-02" }]),
+    );
+
+    renderInputPage();
+
+    const item = await findPendingItem("2026년 12월", "ISA 가상배당A");
+    expect(within(item).getByLabelText("날짜")).toHaveValue("2026-12-02");
+  });
+
   it("입금됨을 누르면 고친 금액과 날짜로 저장하고 저장됨으로 바뀐다", async () => {
     const posted: unknown[] = [];
     server.use(

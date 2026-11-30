@@ -1,6 +1,9 @@
 package com.investment.dashboard.manual
 
 import com.investment.dashboard.account.AccountKind
+import com.investment.dashboard.distribution.DistributionAnnouncement
+import com.investment.dashboard.distribution.DistributionSourceName
+import com.investment.dashboard.dividend.DividendBasis
 import com.investment.dashboard.dividend.DividendProfile
 import com.investment.dashboard.holding.Holding
 import org.assertj.core.api.Assertions.assertThat
@@ -8,6 +11,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.YearMonth
 
 class PendingDividendsTest {
@@ -21,7 +25,7 @@ class PendingDividendsTest {
         val pending = PendingDividends.of(
             AccountKind.ISA,
             holdings,
-            profiles,
+            DividendBasis(profiles, emptyList()),
             emptyList(),
             LocalDate.parse("2026-11-22"),
         )
@@ -42,7 +46,7 @@ class PendingDividendsTest {
         val pending = PendingDividends.of(
             AccountKind.ISA,
             holdings,
-            listOf(monthlyProfile()),
+            DividendBasis(listOf(monthlyProfile()), emptyList()),
             emptyList(),
             LocalDate.parse("2026-11-22"),
         )
@@ -58,7 +62,7 @@ class PendingDividendsTest {
         val pending = PendingDividends.of(
             AccountKind.ISA,
             holdings,
-            listOf(monthlyProfile()),
+            DividendBasis(listOf(monthlyProfile()), emptyList()),
             emptyList(),
             LocalDate.parse("2027-01-05"),
         )
@@ -77,7 +81,7 @@ class PendingDividendsTest {
         val pending = PendingDividends.of(
             AccountKind.ISA,
             holdings,
-            listOf(monthlyProfile()),
+            DividendBasis(listOf(monthlyProfile()), emptyList()),
             emptyList(),
             LocalDate.parse("2027-02-05"),
         )
@@ -85,6 +89,31 @@ class PendingDividendsTest {
         assertThat(pending.map { it.month }).containsExactlyInAnyOrder(
             YearMonth.parse("2027-01"),
             YearMonth.parse("2027-02"),
+        )
+    }
+
+    @Test
+    @DisplayName("운용사 발표가 있는 달은 발표 금액과 지급일로 확인 대기에 오른다")
+    fun announced_distribution_is_pending_with_its_pay_date() {
+        val announcement = DistributionAnnouncement(
+            "0219E0",
+            LocalDate.parse("2026-10-30"),
+            LocalDate.parse("2026-11-03"),
+            BigDecimal("136"),
+            DistributionSourceName.KODEX,
+            OffsetDateTime.parse("2026-10-29T03:00+09:00"),
+        )
+
+        val pending = PendingDividends.of(
+            AccountKind.ISA,
+            listOf(holding("0219E0", "100")),
+            DividendBasis(emptyList(), listOf(announcement)),
+            emptyList(),
+            LocalDate.parse("2026-11-22"),
+        )
+
+        assertThat(pending.map { Triple(it.month, it.gross, it.payDate) }).containsExactly(
+            Triple(YearMonth.parse("2026-11"), BigDecimal("13600.0000"), LocalDate.parse("2026-11-03")),
         )
     }
 

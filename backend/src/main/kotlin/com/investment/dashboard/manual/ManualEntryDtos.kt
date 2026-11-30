@@ -27,4 +27,9 @@ data class DepositRequest(
 
 data class LedgerEntryCreated(val id: Long)
 
-data class PendingDividendView(val symbol: String, val month: YearMonth, val expectedKrw: Long)
+data class PendingDividendView(
+    val symbol: String,
+    val month: YearMonth,
+    val expectedKrw: Long,
+    val payDate: LocalDate?,
+)

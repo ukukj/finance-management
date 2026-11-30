@@ -431,7 +431,10 @@ class ManualEntryApiTest : ManualApiTestSupport() {
         mvc.get("/api/accounts/$isaId/pending-dividends").andExpect {
             status { isOk() }
             content {
-                json("""[{"symbol":"458730","month":"2026-10","expectedKrw":12000}]""", JsonCompareMode.STRICT)
+                json(
+                    """[{"symbol":"458730","month":"2026-10","expectedKrw":12000,"payDate":null}]""",
+                    JsonCompareMode.STRICT,
+                )
             }
         }
     }
@@ -449,8 +452,8 @@ class ManualEntryApiTest : ManualApiTestSupport() {
             status { isOk() }
             content {
                 json(
-                    """[{"symbol":"458730","month":"2026-01","expectedKrw":12000},
-                        |{"symbol":"458730","month":"2026-11","expectedKrw":12000}]
+                    """[{"symbol":"458730","month":"2026-01","expectedKrw":12000,"payDate":null},
+                        |{"symbol":"458730","month":"2026-11","expectedKrw":12000,"payDate":null}]
                     """.trimMargin(),
                     JsonCompareMode.STRICT,
                 )

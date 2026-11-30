@@ -1959,6 +1959,13 @@
             ],
             "format": "date"
           },
+          "scheduledPayDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
           "symbol": {
             "type": [
               "string",
@@ -2006,6 +2013,13 @@
           },
           "month": {
             "type": "string"
+          },
+          "payDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           },
           "symbol": {
             "type": "string"

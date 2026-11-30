@@ -71,6 +71,7 @@ const isaItem: PendingDividend = {
   symbol: "X1",
   month: "2026-12",
   expectedKrw: 21000,
+  payDate: null,
 };
 
 function serverError() {

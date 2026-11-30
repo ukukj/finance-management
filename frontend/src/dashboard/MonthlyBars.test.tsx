@@ -139,6 +139,50 @@ describe("월 내역", () => {
     expect(within(detail).getByRole("listitem", { name: "연금 ETF 확인 대기 9,720원" })).toBeInTheDocument();
   });
 
+  it("발표된 지급일이 있으면 그 날짜에 예정으로 보이고, 미래에셋은 지급일이 지나면 확인 대기로 보인다", async () => {
+    const announced: Schemas["MonthBar"][] = [
+      {
+        month: 12,
+        segments: [
+          { accountKind: "BROKERAGE", actual: false, amount: { gross: 12100, net: 12100 } },
+          { accountKind: "ISA", actual: false, amount: { gross: 11300, net: 11300 } },
+        ],
+        items: [
+          item({
+            accountKind: "BROKERAGE",
+            name: "토스 ETF",
+            scheduledPayDate: "2026-12-15",
+            amount: { gross: 12100, net: 12100 },
+          }),
+          item({
+            accountKind: "ISA",
+            accountId: 2,
+            name: "지난 ETF",
+            scheduledPayDate: "2026-12-02",
+            amount: { gross: 3300, net: 3300 },
+          }),
+          item({
+            accountKind: "ISA",
+            accountId: 2,
+            symbol: "0000B0",
+            name: "다음 ETF",
+            scheduledPayDate: "2026-12-20",
+            amount: { gross: 8000, net: 8000 },
+          }),
+        ],
+      },
+    ];
+    server.use(dashboardServes(dashboardResponse({ months: announced })));
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "12월 내역" }));
+
+    const detail = screen.getByRole("region", { name: "12월 배당 내역" });
+    expect(within(detail).getByRole("listitem", { name: "토스 ETF 12/15 예정 12,100원" })).toBeInTheDocument();
+    expect(within(detail).getByRole("listitem", { name: "지난 ETF 확인 대기 3,300원" })).toBeInTheDocument();
+    expect(within(detail).getByRole("listitem", { name: "다음 ETF 12/20 예정 8,000원" })).toBeInTheDocument();
+  });
+
   it("받은 몫과 추정이 섞인 달은 받은 합계와 더 들어올 추정을 함께 보인다", async () => {
     const mixed: Schemas["MonthBar"][] = [
       {

@@ -1,12 +1,15 @@
 package com.investment.dashboard.dividend
 
 import com.investment.dashboard.account.AccountKind
+import com.investment.dashboard.distribution.DistributionAnnouncement
+import com.investment.dashboard.distribution.DistributionSourceName
 import com.investment.dashboard.holding.Holding
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.YearMonth
 
 class DividendEstimatorTest {
@@ -459,8 +462,8 @@ class DividendEstimatorTest {
             holding,
             AccountKind.BROKERAGE,
             profile,
-            YearMonth.of(2026, 12),
-            YearMonth.of(2027, 3),
+            emptyList(),
+            YearMonth.of(2026, 12)..YearMonth.of(2027, 3),
         )
 
         assertThat(items).containsExactlyInAnyOrder(
@@ -495,8 +498,8 @@ class DividendEstimatorTest {
             holding,
             AccountKind.BROKERAGE,
             profile,
-            YearMonth.of(2026, 12),
-            YearMonth.of(2026, 12),
+            emptyList(),
+            YearMonth.of(2026, 12)..YearMonth.of(2026, 12),
         )
 
         assertThat(items).containsExactly(
@@ -522,8 +525,8 @@ class DividendEstimatorTest {
             holding,
             AccountKind.BROKERAGE,
             profile,
-            YearMonth.of(2026, 12),
-            YearMonth.of(2026, 12),
+            emptyList(),
+            YearMonth.of(2026, 12)..YearMonth.of(2026, 12),
         )
 
         assertThat(items).containsExactly(
@@ -549,8 +552,8 @@ class DividendEstimatorTest {
             holding,
             AccountKind.BROKERAGE,
             profile,
-            YearMonth.of(2026, 12),
-            YearMonth.of(2026, 12),
+            emptyList(),
+            YearMonth.of(2026, 12)..YearMonth.of(2026, 12),
         )
 
         assertThat(items).containsExactly(
@@ -576,10 +579,114 @@ class DividendEstimatorTest {
             holding,
             AccountKind.BROKERAGE,
             profile,
-            YearMonth.of(2026, 12),
-            YearMonth.of(2027, 3),
+            emptyList(),
+            YearMonth.of(2026, 12)..YearMonth.of(2027, 3),
         )
 
         assertThat(items).isEmpty()
     }
+
+    @Test
+    @DisplayName("발표가 있는 달은 발표 금액과 지급일로, 이후 지급 월은 가장 최근 발표 금액으로 예상한다")
+    fun announced_month_uses_announcement_and_later_months_use_latest_announcement() {
+        val profile = monthlyKrProfile("136", ProfileSource.AUTO, "2026-12-01T03:00+09:00")
+        val announcements = listOf(
+            announcement("2026-10-30", "2026-11-03", "136", "2026-10-29T03:00+09:00"),
+            announcement("2026-11-30", "2026-12-02", "121", "2026-11-27T03:00+09:00"),
+        )
+
+        val items = DividendEstimator.forecast(
+            KODEX_HOLDING,
+            AccountKind.ISA,
+            profile,
+            announcements,
+            YearMonth.of(2026, 12)..YearMonth.of(2027, 1),
+        )
+
+        assertThat(items).containsExactly(
+            kodexItem(YearMonth.of(2026, 12), "12100.0000", LocalDate.parse("2026-12-02")),
+            kodexItem(YearMonth.of(2027, 1), "12100.0000", null),
+        )
+    }
+
+    @Test
+    @DisplayName("발표를 처음 본 뒤 직접 고친 배당 정보는 발표가 없는 달에 그대로 쓴다")
+    fun manual_profile_updated_after_announcement_keeps_its_per_share() {
+        val profile = monthlyKrProfile("125", ProfileSource.MANUAL, "2026-12-03T10:00+09:00")
+        val announcements = listOf(announcement("2026-11-30", "2026-12-02", "121", "2026-11-27T03:00+09:00"))
+
+        val items = DividendEstimator.forecast(
+            KODEX_HOLDING,
+            AccountKind.ISA,
+            profile,
+            announcements,
+            YearMonth.of(2026, 12)..YearMonth.of(2027, 1),
+        )
+
+        assertThat(items).containsExactly(
+            kodexItem(YearMonth.of(2026, 12), "12100.0000", LocalDate.parse("2026-12-02")),
+            kodexItem(YearMonth.of(2027, 1), "12500.0000", null),
+        )
+    }
+
+    @Test
+    @DisplayName("직접 고친 배당 정보보다 늦게 본 발표가 있으면 발표가 없는 달에도 발표 금액을 쓴다")
+    fun announcement_seen_after_manual_profile_wins() {
+        val profile = monthlyKrProfile("125", ProfileSource.MANUAL, "2026-11-10T10:00+09:00")
+        val announcements = listOf(announcement("2026-11-30", "2026-12-02", "121", "2026-11-27T03:00+09:00"))
+
+        val items = DividendEstimator.forecast(
+            KODEX_HOLDING,
+            AccountKind.ISA,
+            profile,
+            announcements,
+            YearMonth.of(2027, 1)..YearMonth.of(2027, 1),
+        )
+
+        assertThat(items).containsExactly(kodexItem(YearMonth.of(2027, 1), "12100.0000", null))
+    }
+
+    @Test
+    @DisplayName("배당 정보가 없으면 발표가 있는 달만 예상한다")
+    fun without_profile_only_announced_months_are_forecast() {
+        val announcements = listOf(announcement("2026-11-30", "2026-12-02", "121", "2026-11-27T03:00+09:00"))
+
+        val items = DividendEstimator.forecast(
+            KODEX_HOLDING,
+            AccountKind.ISA,
+            null,
+            announcements,
+            YearMonth.of(2026, 12)..YearMonth.of(2027, 3),
+        )
+
+        assertThat(
+            items,
+        ).containsExactly(kodexItem(YearMonth.of(2026, 12), "12100.0000", LocalDate.parse("2026-12-02")))
+    }
 }
+
+private val KODEX_HOLDING = Holding(1L, "0219E0", "KODEX 200커버드콜액티브", "KR", "KRW", BigDecimal("100"))
+
+private fun monthlyKrProfile(perShare: String, source: ProfileSource, updatedAt: String) = DividendProfile(
+    1L,
+    "0219E0",
+    BigDecimal(perShare),
+    "KRW",
+    "1,2,3,4,5,6,7,8,9,10,11,12",
+    BigDecimal.ONE,
+).apply {
+    this.source = source
+    this.updatedAt = OffsetDateTime.parse(updatedAt)
+}
+
+private fun announcement(record: String, pay: String, perShare: String, firstSeenAt: String) = DistributionAnnouncement(
+    "0219E0",
+    LocalDate.parse(record),
+    LocalDate.parse(pay),
+    BigDecimal(perShare),
+    DistributionSourceName.KODEX,
+    OffsetDateTime.parse(firstSeenAt),
+)
+
+private fun kodexItem(month: YearMonth, amount: String, payDate: LocalDate?) =
+    ForecastItem(1L, AccountKind.ISA, "0219E0", month, BigDecimal(amount), BigDecimal(amount), "KRW", payDate)
