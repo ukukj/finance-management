@@ -29,7 +29,7 @@ function AccountSection({
 }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4 rounded-xl border p-4">
+    <section aria-labelledby={titleId} className="flex flex-col gap-4 surface p-4">
       <h2 id={titleId} className="text-lg font-semibold">
         {`${kindLabel(account.kind)} · ${account.name}`}
       </h2>

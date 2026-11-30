@@ -43,7 +43,7 @@ function CardRow<F>({
     <div
       role="group"
       aria-label={title}
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xl border p-4 text-sm tabular-nums"
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 surface p-4 text-sm tabular-nums"
     >
       <p className="font-medium">{title}</p>
       {cardBody(card, renderFigures)}

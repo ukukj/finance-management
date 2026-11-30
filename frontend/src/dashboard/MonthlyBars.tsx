@@ -92,13 +92,13 @@ export function MonthlyBars({ months }: { months: Schemas["MonthBar"][] }) {
   const max = Math.max(0, ...months.map((bar) => monthTotal(bar, mode)));
   const scale = max === 0 ? 0 : CHART_HEIGHT / max;
   return (
-    <section aria-label={TITLE} className="flex flex-col gap-3 rounded-xl border p-4">
+    <section aria-label={TITLE} className="flex flex-col gap-3 surface p-4">
       <h2 className="text-sm font-medium">{TITLE}</h2>
       <div className="flex flex-col gap-1">
         <svg
           viewBox={`0 0 ${String(MONTHS.length * COLUMN_WIDTH)} ${String(CHART_HEIGHT)}`}
           preserveAspectRatio="none"
-          className="h-40 w-full"
+          className="h-40 w-full drop-shadow-[0_0_6px_oklch(0.75_0.12_185/0.45)]"
         >
           {months.map((bar) =>
             stack(bar, mode, scale).map((stacked) => (

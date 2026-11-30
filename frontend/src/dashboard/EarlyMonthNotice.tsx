@@ -20,7 +20,7 @@ export function EarlyMonthNotice({
   const [mode] = useAmountMode();
   const hasBrokerage = pending.byKind.some(({ kind }) => kind === "BROKERAGE");
   return (
-    <section aria-label={TITLE} className="flex flex-col gap-2 rounded-xl border p-4">
+    <section aria-label={TITLE} className="flex flex-col gap-2 surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-medium">{TITLE}</h2>
         <p className="flex items-baseline gap-2">

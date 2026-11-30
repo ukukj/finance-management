@@ -15,6 +15,12 @@ const TITLE = "종목";
 const NONE = "없음";
 const COLUMNS = "md:grid-cols-[minmax(0,2fr)_4rem_minmax(0,1.6fr)_7rem_4.5rem_7rem]";
 
+const kindDots: Record<HoldingRow["accountKind"], string> = {
+  BROKERAGE: "bg-account-brokerage",
+  ISA: "bg-account-isa",
+  PENSION_SAVINGS: "bg-account-pension",
+};
+
 const sourceLabels: Record<NonNullable<HoldingRow["profileSource"]>, string> = {
   AUTO: "자동 추정",
   MANUAL: "수동 입력",
@@ -60,13 +66,10 @@ function HoldingItem({ holding, mode }: { holding: HoldingRow; mode: AmountMode 
   return (
     <li
       aria-labelledby={`${nameId} ${kindId}`}
-      className={cn(
-        "grid gap-1.5 rounded-xl border p-4 text-sm",
-        "md:items-center md:gap-3 md:rounded-none md:border-0 md:border-b md:px-2 md:py-3",
-        COLUMNS,
-      )}
+      className={cn("grid gap-1.5 border-b py-3 text-sm last:border-b-0", "md:items-center md:gap-3 md:px-2", COLUMNS)}
     >
       <p className="flex items-baseline gap-2">
+        <span aria-hidden className={cn("size-2 shrink-0 self-center rounded-full", kindDots[holding.accountKind])} />
         <span id={nameId} className="font-medium">
           {holding.name}
         </span>
@@ -88,7 +91,7 @@ function HoldingItem({ holding, mode }: { holding: HoldingRow; mode: AmountMode 
 export function HoldingList({ holdings }: { holdings: HoldingRow[] }) {
   const [mode] = useAmountMode();
   return (
-    <section aria-label={TITLE} className="flex flex-col gap-2">
+    <section aria-label={TITLE} className="surface flex flex-col gap-2 p-4">
       <h2 className="text-sm font-medium">{TITLE}</h2>
       <div aria-hidden className={cn("hidden gap-3 border-b px-2 pb-2 text-xs text-muted-foreground md:grid", COLUMNS)}>
         <span>종목명</span>
@@ -98,7 +101,7 @@ export function HoldingList({ holdings }: { holdings: HoldingRow[] }) {
         <span>다음 지급</span>
         <span>배당 정보</span>
       </div>
-      <ul className="flex flex-col gap-2 md:gap-0">
+      <ul className="flex flex-col">
         {holdings.map((holding) => (
           <HoldingItem key={`${String(holding.accountId)}-${holding.symbol}`} holding={holding} mode={mode} />
         ))}

@@ -65,10 +65,7 @@ function PendingRow({ item, name, draft, saved, failure, disabled, onDraftChange
   const dateError = failure?.fields.date;
   const amountError = failure?.fields.amount;
   return (
-    <li
-      aria-label={`${kindLabel(item.accountKind)} ${name}`}
-      className="flex flex-col gap-2 rounded-xl border p-3 text-sm"
-    >
+    <li aria-label={`${kindLabel(item.accountKind)} ${name}`} className="flex flex-col gap-2 surface p-3 text-sm">
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium">{name}</span>
         <span className="text-muted-foreground">{kindLabel(item.accountKind)}</span>

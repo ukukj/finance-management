@@ -18,7 +18,7 @@ import { useSavedPendings } from "./useSavedPendings";
 
 function NoMiraeAccount() {
   return (
-    <section className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
+    <section className="flex flex-col items-start gap-2 surface p-4 text-sm">
       <p>미래에셋 계좌가 없습니다.</p>
       <Link to={routes.accounts} className="font-medium text-primary underline underline-offset-4">
         계좌 추가

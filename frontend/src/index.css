@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
@@ -50,81 +52,54 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --account-brokerage: oklch(0.55 0.11 185);
-  --account-isa: oklch(0.52 0.19 265);
-  --account-pension: oklch(0.62 0.15 55);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: dark;
+  --background: oklch(0.16 0.015 265);
+  --foreground: oklch(0.95 0.01 260);
+  --card: oklch(1 0 0 / 5%);
+  --card-foreground: oklch(0.95 0.01 260);
+  --popover: oklch(0.21 0.02 265);
+  --popover-foreground: oklch(0.95 0.01 260);
+  --primary: oklch(0.87 0.12 182);
+  --primary-foreground: oklch(0.22 0.04 200);
+  --secondary: oklch(1 0 0 / 8%);
+  --secondary-foreground: oklch(0.95 0.01 260);
+  --muted: oklch(1 0 0 / 7%);
+  --muted-foreground: oklch(0.72 0.03 260);
+  --accent: oklch(1 0 0 / 8%);
+  --accent-foreground: oklch(0.95 0.01 260);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.87 0.12 182 / 60%);
+  --chart-1: oklch(0.75 0.12 185);
+  --chart-2: oklch(0.7 0.15 265);
+  --chart-3: oklch(0.82 0.14 75);
+  --chart-4: oklch(0.72 0.16 330);
+  --chart-5: oklch(0.8 0.14 140);
+  --account-brokerage: oklch(0.75 0.12 185);
+  --account-isa: oklch(0.7 0.15 265);
+  --account-pension: oklch(0.82 0.14 75);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.21 0.02 265);
+  --sidebar-foreground: oklch(0.95 0.01 260);
+  --sidebar-primary: oklch(0.87 0.12 182);
+  --sidebar-primary-foreground: oklch(0.22 0.04 200);
+  --sidebar-accent: oklch(1 0 0 / 8%);
+  --sidebar-accent-foreground: oklch(0.95 0.01 260);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.87 0.12 182 / 60%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --account-brokerage: oklch(0.75 0.12 185);
-    --account-isa: oklch(0.7 0.15 265);
-    --account-pension: oklch(0.82 0.14 75);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-  }
+/* 반투명 글래스 카드. 배경의 오로라가 비쳐 보인다. */
+@utility surface {
+  @apply rounded-xl border bg-card backdrop-blur-xl;
+}
+
+/* 히어로 숫자용 그라데이션 글자 */
+@utility text-aurora {
+  background-image: linear-gradient(90deg, var(--foreground), oklch(0.88 0.1 200));
+  background-clip: text;
+  color: transparent;
 }
 
 @layer base {
@@ -132,7 +107,19 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply min-h-dvh bg-background text-foreground;
+  }
+  /* 계좌 색(청록·남색·주황)으로 번지는 오로라 배경 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(40rem 26rem at 12% -6%, oklch(0.7 0.13 185 / 0.32), transparent 70%),
+      radial-gradient(36rem 24rem at 88% -2%, oklch(0.58 0.2 272 / 0.38), transparent 70%),
+      radial-gradient(30rem 20rem at 55% 32%, oklch(0.75 0.15 70 / 0.12), transparent 70%);
   }
   html {
     @apply font-sans;
