@@ -34,14 +34,22 @@ class DashboardService(
         val receivedMonths = dividends.map { ReceivedMonth(it.accountId, it.symbol, YearMonth.from(it.settlementDate)) }
             .toSet()
         val receivedThisYear = dividends.filter { it.settlementDate.year == today.year }
-            .map { Received(kinds.getValue(it.accountId), it.settlementDate, krwConverter.actual(it)) }
+            .map {
+                Received(
+                    it.accountId,
+                    kinds.getValue(it.accountId),
+                    it.symbol,
+                    it.settlementDate,
+                    krwConverter.actual(it),
+                )
+            }
         val positions = heldPositionReader.read()
         val expected = positions
             .flatMap { expectedOf(it, kinds.getValue(it.holding.accountId), thisMonth) }
             .filterNot { ReceivedMonth(it.accountId, it.symbol, it.month) in receivedMonths }
         return DashboardResponse(
             headline = headline(receivedThisYear, expected, thisMonth),
-            months = months(today.year, receivedThisYear, expected),
+            months = months(today.year, receivedThisYear, expected, HoldingNames(positions)),
             holdings = holdingRows(positions, kinds, dividends, expected),
             sync = syncStatusReader.latest(),
         )
@@ -85,7 +93,20 @@ class DashboardService(
     }
 }
 
-private class Received(val kind: AccountKind, val date: LocalDate, val krw: KrwPair)
+private class Received(
+    val accountId: Long,
+    val kind: AccountKind,
+    val symbol: String?,
+    val date: LocalDate,
+    val krw: KrwPair,
+)
+
+private class HoldingNames(positions: List<HeldPosition>) {
+    private val byAccount = positions.associate { (it.holding.accountId to it.holding.symbol) to it.holding.name }
+    private val bySymbol = positions.associate { it.holding.symbol to it.holding.name }
+
+    fun of(accountId: Long, symbol: String?): String? = symbol?.let { byAccount[accountId to it] ?: bySymbol[it] }
+}
 
 private class Expected(
     val accountId: Long,
@@ -109,12 +130,53 @@ private fun headline(receivedThisYear: List<Received>, expected: List<Expected>,
     )
 }
 
-private fun months(year: Int, receivedThisYear: List<Received>, expected: List<Expected>): List<MonthBar> {
+private fun months(
+    year: Int,
+    receivedThisYear: List<Received>,
+    expected: List<Expected>,
+    names: HoldingNames,
+): List<MonthBar> {
     val pieces = receivedThisYear.map { YearMonth.from(it.date) to MonthSegment(it.kind, it.krw, true) } +
         expected.map { it.month to MonthSegment(it.kind, it.krw, false) }
     val piecesByMonth = pieces.groupBy({ it.first }, { it.second })
-    return Month.entries.map { MonthBar(it.value, mergeSegments(piecesByMonth[YearMonth.of(year, it)].orEmpty())) }
+    val itemsByMonth = (receivedItems(receivedThisYear, names) + expectedItems(expected, names))
+        .groupBy({ it.first }, { it.second })
+    return Month.entries.map {
+        val month = YearMonth.of(year, it)
+        MonthBar(
+            month = it.value,
+            segments = mergeSegments(piecesByMonth[month].orEmpty()),
+            items = itemsByMonth[month].orEmpty().sortedWith(itemOrder),
+        )
+    }
 }
+
+private fun receivedItems(received: List<Received>, names: HoldingNames): List<Pair<YearMonth, MonthItem>> = received
+    .groupBy { Triple(it.accountId, it.symbol, it.date) }
+    .map { (key, group) ->
+        val (accountId, symbol, date) = key
+        val item = MonthItem(
+            accountId = accountId,
+            accountKind = group.first().kind,
+            symbol = symbol,
+            name = names.of(accountId, symbol),
+            paidDate = date,
+            amount = group.map { it.krw }.total(),
+            actual = true,
+        )
+        YearMonth.from(date) to item
+    }
+
+private fun expectedItems(expected: List<Expected>, names: HoldingNames): List<Pair<YearMonth, MonthItem>> =
+    expected.map {
+        it.month to MonthItem(it.accountId, it.kind, it.symbol, names.of(it.accountId, it.symbol), null, it.krw, false)
+    }
+
+private val itemOrder = compareBy<MonthItem> { it.accountKind }
+    .thenByDescending { it.actual }
+    .thenBy { it.paidDate }
+    .thenByDescending { it.amount.gross }
+    .thenBy { it.symbol }
 
 private fun mergeSegments(pieces: List<MonthSegment>): List<MonthSegment> = pieces
     .groupBy { it.accountKind to it.actual }

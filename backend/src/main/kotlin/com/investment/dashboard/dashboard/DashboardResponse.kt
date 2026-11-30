@@ -23,9 +23,19 @@ data class Headline(
     val yearTotalExpected: KrwPair,
 )
 
-data class MonthBar(val month: Int, val segments: List<MonthSegment>)
+data class MonthBar(val month: Int, val segments: List<MonthSegment>, val items: List<MonthItem>)
 
 data class MonthSegment(val accountKind: AccountKind, val amount: KrwPair, val actual: Boolean)
+
+data class MonthItem(
+    val accountId: Long,
+    val accountKind: AccountKind,
+    val symbol: String?,
+    val name: String?,
+    val paidDate: LocalDate?,
+    val amount: KrwPair,
+    val actual: Boolean,
+)
 
 data class HoldingRow(
     val accountId: Long,
