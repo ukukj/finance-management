@@ -35,6 +35,7 @@ data class MonthItem(
     val paidDate: LocalDate?,
     val amount: KrwPair,
     val actual: Boolean,
+    val scheduledPayDate: LocalDate? = null,
 )
 
 data class HoldingRow(

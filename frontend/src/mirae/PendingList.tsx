@@ -151,7 +151,10 @@ export function PendingList({ pending, holdings, saved, today, online }: Pending
   function draftOf(item: PendingDividend): Draft {
     return (
       drafts[itemKey(item)] ?? {
-        date: prefillDate(item.month, holdings(item.accountId, item.symbol)?.lastPaidDate ?? null, today),
+        date:
+          item.payDate != null && item.payDate <= today
+            ? item.payDate
+            : prefillDate(item.month, holdings(item.accountId, item.symbol)?.lastPaidDate ?? null, today),
         amount: String(item.expectedKrw),
       }
     );

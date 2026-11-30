@@ -16,6 +16,7 @@ export interface PendingDividend {
   symbol: string;
   month: string;
   expectedKrw: number;
+  payDate: string | null;
 }
 
 export interface PendingDividends {
@@ -52,6 +53,7 @@ export function usePendingDividends(): PendingDividends {
       symbol: pending.symbol,
       month: pending.month,
       expectedKrw: pending.expectedKrw,
+      payDate: pending.payDate ?? null,
     })),
   );
   return {

@@ -10,6 +10,6 @@ import org.springframework.core.env.Environment
 class SyncModeConfig {
 
     @Bean
-    fun syncModeRunner(syncService: TossSyncService, environment: Environment) =
+    fun syncModeRunner(syncService: SyncService, environment: Environment) =
         SyncModeRunner(syncService::run, environment.getProperty("SYNC_TRIGGER"))
 }

@@ -12,7 +12,7 @@ import java.util.concurrent.Executor
 @ConditionalOnProperty(name = ["app.sync.launcher"], havingValue = "local", matchIfMissing = true)
 class LocalSyncLauncher(
     @Qualifier("syncExecutor") private val executor: Executor,
-    private val syncService: TossSyncService,
+    private val syncService: SyncService,
 ) : SyncLauncher {
 
     override fun launch(trigger: SyncTrigger) {

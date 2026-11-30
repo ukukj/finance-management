@@ -23,4 +23,5 @@ data class ForecastItem(
     val gross: BigDecimal,
     val net: BigDecimal,
     val currency: String,
+    val payDate: LocalDate? = null,
 )

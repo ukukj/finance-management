@@ -5,7 +5,7 @@ import type { components } from "@/api/schema.gen";
 import { formatKrw } from "@/format/money";
 import { cn } from "@/lib/utils";
 import { type AmountMode, pick, useAmountMode } from "@/settings/amountMode";
-import { seoulToday } from "@/time/seoul";
+import { seoulIsoDate } from "@/time/seoul";
 import { useNow } from "@/time/useNow";
 
 import { accountKinds, kindColors } from "./kindColors";
@@ -87,7 +87,7 @@ function Legend() {
 
 export function MonthlyBars({ months }: { months: Schemas["MonthBar"][] }) {
   const [mode] = useAmountMode();
-  const thisMonth = seoulToday(useNow()).month;
+  const today = seoulIsoDate(useNow());
   const detailId = useId();
   const [selected, setSelected] = useState<number | null>(null);
   const max = Math.max(0, ...months.map((bar) => monthTotal(bar, mode)));
@@ -162,7 +162,7 @@ export function MonthlyBars({ months }: { months: Schemas["MonthBar"][] }) {
         </ol>
       </div>
       <Legend />
-      {selectedBar !== null && <MonthDetail id={detailId} bar={selectedBar} thisMonth={thisMonth} mode={mode} />}
+      {selectedBar !== null && <MonthDetail id={detailId} bar={selectedBar} today={today} mode={mode} />}
     </section>
   );
 }

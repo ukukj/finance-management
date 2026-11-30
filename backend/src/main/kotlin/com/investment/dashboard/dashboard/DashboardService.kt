@@ -56,10 +56,9 @@ class DashboardService(
     }
 
     private fun expectedOf(position: HeldPosition, kind: AccountKind, thisMonth: YearMonth): List<Expected> {
-        val profile = position.profile ?: return emptyList()
-        val to = thisMonth.plusMonths(FORECAST_MONTHS)
-        return DividendEstimator.forecast(position.holding, kind, profile, thisMonth, to)
-            .map { Expected(it.accountId, it.accountKind, it.symbol, it.month, krwConverter.forecast(it)) }
+        val months = thisMonth..thisMonth.plusMonths(FORECAST_MONTHS)
+        return DividendEstimator.forecast(position.holding, kind, position.profile, position.announcements, months)
+            .map { Expected(it.accountId, it.accountKind, it.symbol, it.month, krwConverter.forecast(it), it.payDate) }
     }
 
     private fun holdingRows(
@@ -114,6 +113,7 @@ private class Expected(
     val symbol: String,
     val month: YearMonth,
     val krw: KrwPair,
+    val payDate: LocalDate?,
 )
 
 private data class ReceivedMonth(val accountId: Long, val symbol: String?, val month: YearMonth)
@@ -169,7 +169,16 @@ private fun receivedItems(received: List<Received>, names: HoldingNames): List<P
 
 private fun expectedItems(expected: List<Expected>, names: HoldingNames): List<Pair<YearMonth, MonthItem>> =
     expected.map {
-        it.month to MonthItem(it.accountId, it.kind, it.symbol, names.of(it.accountId, it.symbol), null, it.krw, false)
+        it.month to MonthItem(
+            accountId = it.accountId,
+            accountKind = it.kind,
+            symbol = it.symbol,
+            name = names.of(it.accountId, it.symbol),
+            paidDate = null,
+            amount = it.krw,
+            actual = false,
+            scheduledPayDate = it.payDate,
+        )
     }
 
 private val itemOrder = compareBy<MonthItem> { it.accountKind }

@@ -1,6 +1,7 @@
 package com.investment.dashboard.dividend
 
 import com.investment.dashboard.account.AccountKind
+import com.investment.dashboard.distribution.DistributionAnnouncement
 import com.investment.dashboard.holding.Holding
 import com.investment.dashboard.ledger.LedgerEntry
 import com.investment.dashboard.ledger.isValidDividend
@@ -49,22 +50,57 @@ object DividendEstimator {
     fun forecast(
         holding: Holding,
         kind: AccountKind,
-        profile: DividendProfile,
-        from: YearMonth,
-        to: YearMonth,
+        profile: DividendProfile?,
+        announcements: List<DistributionAnnouncement>,
+        months: ClosedRange<YearMonth>,
     ): List<ForecastItem> {
         if (holding.quantity.signum() == 0) {
             return emptyList()
         }
-        val payMonths = profile.payMonthSet()
-        val gross = profile.perShare.multiply(holding.quantity).setScale(MONEY_SCALE, RoundingMode.HALF_UP)
-        val net = gross.multiply(profile.netRatio).setScale(MONEY_SCALE, RoundingMode.HALF_UP)
-        return generateSequence(from) { it.plusMonths(1) }
-            .takeWhile { !it.isAfter(to) }
-            .filter { it.monthValue in payMonths }
-            .map { ForecastItem(holding.accountId, kind, holding.symbol, it, gross, net, profile.currency) }
+        val announcedByMonth = announcements.groupBy { YearMonth.from(it.payDate) }
+        val estimate = estimate(profile, announcements.maxByOrNull { it.recordDate })
+        val payMonths = profile?.payMonthSet().orEmpty()
+        val netRatio = profile?.netRatio ?: BigDecimal.ONE
+        return generateSequence(months.start) { it.plusMonths(1) }
+            .takeWhile { it <= months.endInclusive }
+            .flatMap { month ->
+                val announced = announcedByMonth[month]
+                when {
+                    announced != null -> announced.sortedBy { it.payDate }.map {
+                        forecastItem(holding, kind, month, PlannedPayout(it.perShare, KRW, it.payDate), netRatio)
+                    }
+
+                    estimate != null && month.monthValue in payMonths ->
+                        listOf(forecastItem(holding, kind, month, estimate, netRatio))
+
+                    else -> emptyList()
+                }
+            }
             .toList()
     }
+
+    private fun estimate(profile: DividendProfile?, latest: DistributionAnnouncement?): PlannedPayout? = when {
+        latest != null && announcementIsNewer(profile, latest) -> PlannedPayout(latest.perShare, KRW, null)
+        profile != null -> PlannedPayout(profile.perShare, profile.currency, null)
+        else -> null
+    }
+
+    private fun announcementIsNewer(profile: DividendProfile?, latest: DistributionAnnouncement): Boolean =
+        profile == null || profile.source == ProfileSource.AUTO || profile.updatedAt.isBefore(latest.firstSeenAt)
+}
+
+private class PlannedPayout(val perShare: BigDecimal, val currency: String, val payDate: LocalDate?)
+
+private fun forecastItem(
+    holding: Holding,
+    kind: AccountKind,
+    month: YearMonth,
+    payout: PlannedPayout,
+    netRatio: BigDecimal,
+): ForecastItem {
+    val gross = payout.perShare.multiply(holding.quantity).setScale(MONEY_SCALE, RoundingMode.HALF_UP)
+    val net = gross.multiply(netRatio).setScale(MONEY_SCALE, RoundingMode.HALF_UP)
+    return ForecastItem(holding.accountId, kind, holding.symbol, month, gross, net, payout.currency, payout.payDate)
 }
 
 private class Payout(val date: LocalDate, val amount: BigDecimal, val netAmount: BigDecimal, val currency: String)
@@ -91,3 +127,4 @@ private val ALL_MONTHS = Month.entries.map { it.value }
 private const val STALE_MONTHS = 13L
 private const val RATIO_SCALE = 6
 private const val MONEY_SCALE = 4
+private const val KRW = "KRW"

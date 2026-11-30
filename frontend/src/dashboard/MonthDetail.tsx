@@ -18,12 +18,20 @@ function isMiraeKind(kind: AccountKind): boolean {
   return kind !== "BROKERAGE";
 }
 
-function itemWhen(item: MonthItem, month: number, thisMonth: number): string {
+function shortDate(date: string): string {
+  const [, mm, dd] = date.split("-");
+  return `${mm ?? ""}/${dd ?? ""}`;
+}
+
+function itemWhen(item: MonthItem, month: number, today: string): string {
   if (item.paidDate != null) {
-    const [, mm, dd] = item.paidDate.split("-");
-    return `${mm ?? ""}/${dd ?? ""}`;
+    return shortDate(item.paidDate);
   }
-  return isMiraeKind(item.accountKind) && month <= thisMonth ? "확인 대기" : "추정";
+  const waiting = isMiraeKind(item.accountKind);
+  if (item.scheduledPayDate != null) {
+    return waiting && item.scheduledPayDate <= today ? "확인 대기" : `${shortDate(item.scheduledPayDate)} 예정`;
+  }
+  return waiting && month <= Number(today.slice(5, 7)) ? "확인 대기" : "추정";
 }
 
 function Chip({ children }: { children: string }) {
@@ -56,13 +64,13 @@ function KindGroup({
   kind,
   items,
   month,
-  thisMonth,
+  today,
   mode,
 }: {
   kind: AccountKind;
   items: MonthItem[];
   month: number;
-  thisMonth: number;
+  today: string;
   mode: AmountMode;
 }) {
   const estimated = items.every((item) => !item.actual);
@@ -85,7 +93,7 @@ function KindGroup({
       <ul className="flex flex-col gap-1 pl-4.5">
         {items.map((item) => {
           const name = item.name ?? item.symbol ?? "종목 정보 없음";
-          const when = itemWhen(item, month, thisMonth);
+          const when = itemWhen(item, month, today);
           const amount = formatKrw(pick(item.amount, mode));
           return (
             <li
@@ -107,12 +115,12 @@ function KindGroup({
 export function MonthDetail({
   id,
   bar,
-  thisMonth,
+  today,
   mode,
 }: {
   id: string;
   bar: Schemas["MonthBar"];
-  thisMonth: number;
+  today: string;
   mode: AmountMode;
 }) {
   const received = sum(
@@ -150,7 +158,7 @@ export function MonthDetail({
               kind={group.kind}
               items={group.items}
               month={bar.month}
-              thisMonth={thisMonth}
+              today={today}
               mode={mode}
             />
           ))}
