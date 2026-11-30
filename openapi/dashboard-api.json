@@ -1902,6 +1902,12 @@
       "MonthBar": {
         "type": "object",
         "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthItem"
+            }
+          },
           "month": {
             "type": "integer",
             "format": "int32"
@@ -1914,8 +1920,57 @@
           }
         },
         "required": [
+          "items",
           "month",
           "segments"
+        ]
+      },
+      "MonthItem": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accountKind": {
+            "type": "string",
+            "enum": [
+              "BROKERAGE",
+              "ISA",
+              "PENSION_SAVINGS"
+            ]
+          },
+          "actual": {
+            "type": "boolean"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/KrwPair"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "accountKind",
+          "actual",
+          "amount"
         ]
       },
       "MonthSegment": {

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/schema.gen";
@@ -11,9 +11,44 @@ type Schemas = components["schemas"];
 
 const NOW = new Date("2026-12-02T09:00:00+09:00");
 
+function item(fields: Partial<Schemas["MonthItem"]> & Pick<Schemas["MonthItem"], "accountKind">): Schemas["MonthItem"] {
+  return {
+    accountId: 1,
+    symbol: "0000A0",
+    name: "테스트 ETF",
+    paidDate: null,
+    amount: { gross: 10000, net: 10000 },
+    actual: false,
+    ...fields,
+  };
+}
+
 const months: Schemas["MonthBar"][] = [
-  { month: 11, segments: [{ accountKind: "ISA", actual: true, amount: { gross: 30000, net: 30000 } }] },
-  { month: 12, segments: [{ accountKind: "BROKERAGE", actual: false, amount: { gross: 156000, net: 132000 } }] },
+  {
+    month: 11,
+    segments: [{ accountKind: "ISA", actual: true, amount: { gross: 30000, net: 30000 } }],
+    items: [
+      item({
+        accountKind: "ISA",
+        accountId: 2,
+        paidDate: "2026-11-03",
+        actual: true,
+        amount: { gross: 30000, net: 30000 },
+      }),
+    ],
+  },
+  {
+    month: 12,
+    segments: [{ accountKind: "BROKERAGE", actual: false, amount: { gross: 156000, net: 132000 } }],
+    items: [
+      item({
+        accountKind: "BROKERAGE",
+        symbol: "0219E0",
+        name: "KODEX 200커버드콜액티브",
+        amount: { gross: 156000, net: 132000 },
+      }),
+    ],
+  },
 ];
 
 beforeEach(() => {
@@ -43,5 +78,115 @@ describe("월별 막대", () => {
     fireEvent.click(screen.getByRole("button", { name: "세후" }));
 
     expect(screen.getByRole("img", { name: "12월 토스 132,000원 추정" })).toBeInTheDocument();
+  });
+});
+
+describe("월 내역", () => {
+  it("월을 누르면 그 달 계좌별 합계와 종목·결제일·금액을 보이고 다시 누르면 닫는다", async () => {
+    server.use(dashboardServes(dashboardResponse({ months })));
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "11월 내역" }));
+
+    expect(screen.getByRole("button", { name: "11월 내역" })).toHaveAttribute("aria-pressed", "true");
+    const detail = screen.getByRole("region", { name: "11월 배당 내역" });
+    const isa = within(detail).getByRole("listitem", { name: "ISA" });
+    expect(within(isa).getByRole("listitem", { name: "테스트 ETF 11/03 30,000원" })).toBeInTheDocument();
+    expect(within(detail).queryByText("추정")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "11월 내역" }));
+
+    expect(screen.queryByRole("region", { name: "11월 배당 내역" })).not.toBeInTheDocument();
+  });
+
+  it("다른 달을 누르면 그 달 내역으로 바뀐다", async () => {
+    server.use(dashboardServes(dashboardResponse({ months })));
+    renderDashboard();
+    fireEvent.click(await screen.findByRole("button", { name: "11월 내역" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "12월 내역" }));
+
+    expect(screen.queryByRole("region", { name: "11월 배당 내역" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "12월 배당 내역" })).toBeInTheDocument();
+  });
+
+  it("토스의 아직 안 받은 몫은 추정으로 보인다", async () => {
+    server.use(dashboardServes(dashboardResponse({ months })));
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "12월 내역" }));
+
+    const detail = screen.getByRole("region", { name: "12월 배당 내역" });
+    expect(
+      within(detail).getByRole("listitem", { name: "KODEX 200커버드콜액티브 추정 156,000원" }),
+    ).toBeInTheDocument();
+  });
+
+  it("미래에셋 계좌의 이번 달 안 받은 몫은 확인 대기, 다음 달 몫은 추정으로 보인다", async () => {
+    const mirae: Schemas["MonthBar"][] = [
+      {
+        month: 12,
+        segments: [{ accountKind: "PENSION_SAVINGS", actual: false, amount: { gross: 9720, net: 9720 } }],
+        items: [item({ accountKind: "PENSION_SAVINGS", name: "연금 ETF", amount: { gross: 9720, net: 9720 } })],
+      },
+    ];
+    server.use(dashboardServes(dashboardResponse({ months: mirae })));
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "12월 내역" }));
+
+    const detail = screen.getByRole("region", { name: "12월 배당 내역" });
+    expect(within(detail).getByRole("listitem", { name: "연금 ETF 확인 대기 9,720원" })).toBeInTheDocument();
+  });
+
+  it("받은 몫과 추정이 섞인 달은 받은 합계와 더 들어올 추정을 함께 보인다", async () => {
+    const mixed: Schemas["MonthBar"][] = [
+      {
+        month: 12,
+        segments: [
+          { accountKind: "BROKERAGE", actual: true, amount: { gross: 40000, net: 34000 } },
+          { accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } },
+        ],
+        items: [
+          item({
+            accountKind: "BROKERAGE",
+            paidDate: "2026-12-01",
+            actual: true,
+            amount: { gross: 40000, net: 34000 },
+          }),
+          item({ accountKind: "ISA", accountId: 2, amount: { gross: 30000, net: 30000 } }),
+        ],
+      },
+    ];
+    server.use(dashboardServes(dashboardResponse({ months: mixed })));
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "12월 내역" }));
+
+    const detail = screen.getByRole("region", { name: "12월 배당 내역" });
+    expect(within(detail).getByText("받음 40,000원 · 추정 30,000원 더 들어올 예정")).toBeInTheDocument();
+  });
+
+  it("세후 모드면 내역 금액이 세후다", async () => {
+    server.use(dashboardServes(dashboardResponse({ months })));
+    renderDashboard();
+    fireEvent.click(await screen.findByRole("button", { name: "12월 내역" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "세후" }));
+
+    const detail = screen.getByRole("region", { name: "12월 배당 내역" });
+    expect(
+      within(detail).getByRole("listitem", { name: "KODEX 200커버드콜액티브 추정 132,000원" }),
+    ).toBeInTheDocument();
+  });
+
+  it("배당이 없는 달을 누르면 없다고 보인다", async () => {
+    server.use(dashboardServes(dashboardResponse({ months })));
+    renderDashboard();
+
+    fireEvent.click(await screen.findByRole("button", { name: "3월 내역" }));
+
+    const detail = screen.getByRole("region", { name: "3월 배당 내역" });
+    expect(within(detail).getByText("이 달 배당이 없습니다.")).toBeInTheDocument();
   });
 });

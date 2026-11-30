@@ -151,6 +151,7 @@ describe("월초 줄", () => {
           { accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } },
           { accountKind: "BROKERAGE", actual: true, amount: { gross: 40000, net: 34000 } },
         ],
+        items: [],
       },
     ];
     server.use(signedIn(), dashboardServes(dashboardResponse({ months })));
@@ -169,7 +170,7 @@ describe("월초 줄", () => {
 
   it("이번 달에 ISA 예상 몫만 있으면 줄은 보이고 동기화 안내는 없다", async () => {
     const months: Schemas["MonthBar"][] = [
-      { month: 12, segments: [{ accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } }] },
+      { month: 12, segments: [{ accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } }], items: [] },
     ];
     server.use(signedIn(), dashboardServes(dashboardResponse({ months })));
 

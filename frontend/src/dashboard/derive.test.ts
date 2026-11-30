@@ -60,6 +60,7 @@ describe("월초 줄", () => {
           { accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } },
           { accountKind: "BROKERAGE", actual: true, amount: { gross: 40000, net: 34000 } },
         ],
+        items: [],
       },
     ];
 
@@ -76,7 +77,11 @@ describe("월초 줄", () => {
 
   it("이번 달이 실제 몫뿐이면 월초 줄이 없다", () => {
     const months: Schemas["MonthBar"][] = [
-      { month: 12, segments: [{ accountKind: "BROKERAGE", actual: true, amount: { gross: 40000, net: 34000 } }] },
+      {
+        month: 12,
+        segments: [{ accountKind: "BROKERAGE", actual: true, amount: { gross: 40000, net: 34000 } }],
+        items: [],
+      },
     ];
 
     expect(earlyMonthPending(months, now)).toBeNull();
@@ -84,8 +89,8 @@ describe("월초 줄", () => {
 
   it("UTC 로는 지난달 마지막 날이어도 서울 날짜의 달 막대를 본다", () => {
     const months: Schemas["MonthBar"][] = [
-      { month: 11, segments: [{ accountKind: "ISA", actual: false, amount: { gross: 21000, net: 21000 } }] },
-      { month: 12, segments: [{ accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } }] },
+      { month: 11, segments: [{ accountKind: "ISA", actual: false, amount: { gross: 21000, net: 21000 } }], items: [] },
+      { month: 12, segments: [{ accountKind: "ISA", actual: false, amount: { gross: 30000, net: 30000 } }], items: [] },
     ];
 
     const pending = earlyMonthPending(months, new Date("2026-11-30T15:30:00Z"));
