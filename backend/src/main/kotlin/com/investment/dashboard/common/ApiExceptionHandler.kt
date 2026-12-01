@@ -35,6 +35,13 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     fun manualEntryNotAllowed(ex: ManualEntryNotAllowedException): ApiError =
         ApiError("MANUAL_NOT_ALLOWED", ex.message.orEmpty())
 
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    fun upstreamUnavailable(ex: UpstreamUnavailableException): ApiError {
+        log.warn("외부 API 호출 실패", ex)
+        return ApiError("UPSTREAM_UNAVAILABLE", ex.message.orEmpty())
+    }
+
     override fun handleMethodArgumentNotValid(
         ex: MethodArgumentNotValidException,
         headers: HttpHeaders,

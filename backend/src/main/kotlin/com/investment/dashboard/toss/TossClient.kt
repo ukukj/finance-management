@@ -71,7 +71,7 @@ class TossClient(
         return page.required("result")
     }
 
-    private fun get(accountSeq: Long?, uri: String, uriVariables: Map<String, Any> = emptyMap()): JsonNode =
+    internal fun get(accountSeq: Long?, uri: String, uriVariables: Map<String, Any> = emptyMap()): JsonNode =
         authorized { accessToken ->
             retryingOn429 {
                 val body = translatingTransportErrors {
@@ -215,19 +215,19 @@ private fun JsonNode.toTransaction() = TossTransaction(
     rawJson = toString(),
 )
 
-private fun JsonNode.string(field: String): String =
+internal fun JsonNode.string(field: String): String =
     stringOrNull(field) ?: throw TossMalformedResponseException("토스 응답에 $field 값 없음")
 
 private fun JsonNode.stringOrNull(field: String): String? = get(field)?.stringValue()
 
-private fun JsonNode.decimal(field: String) = decimalOf(field, string(field))
+internal fun JsonNode.decimal(field: String) = decimalOf(field, string(field))
 
 private fun JsonNode.decimalOrNull(field: String) = stringOrNull(field)?.let { decimalOf(field, it) }
 
 private fun decimalOf(field: String, value: String) =
     value.toBigDecimalOrNull() ?: throw TossMalformedResponseException("토스 응답의 $field 값이 숫자가 아님: $value")
 
-private inline fun <T> parsingResponse(parse: () -> T): T = try {
+internal inline fun <T> parsingResponse(parse: () -> T): T = try {
     parse()
 } catch (e: JacksonException) {
     throw TossMalformedResponseException("토스 응답 형식 오류: ${e.originalMessage}", e)

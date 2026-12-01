@@ -508,4 +508,14 @@ describe("⋯ 메뉴의 로그아웃", () => {
 
     expect(within(menu).getByRole("menuitem", { name: "계좌 관리" })).toHaveAttribute("href", "/accounts");
   });
+
+  it("관심종목은 관심종목 화면으로 잇는다", async () => {
+    server.use(signedIn(), dashboardServes(dashboardResponse()));
+    renderApp();
+    await screen.findByText("1,284,000원");
+
+    const menu = await openMenu();
+
+    expect(within(menu).getByRole("menuitem", { name: "관심종목" })).toHaveAttribute("href", "/watchlist");
+  });
 });

@@ -36,3 +36,7 @@ data class TossTransaction(
     val isCancellation: Boolean,
     val rawJson: String,
 )
+
+data class TossStock(val symbol: String, val name: String, val currency: String)
+
+data class TossDailyClose(val date: LocalDate, val close: BigDecimal)

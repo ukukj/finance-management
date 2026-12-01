@@ -13,6 +13,8 @@ const persistedRoots: readonly unknown[] = [
   queryRoots.taxCards,
   queryRoots.accounts,
   queryRoots.pending,
+  queryRoots.watchlist,
+  queryRoots.principles,
 ];
 
 export interface AppQueryCache {

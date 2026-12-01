@@ -2,11 +2,17 @@ package com.investment.dashboard.sync
 
 import com.investment.dashboard.toss.TossAccount
 import com.investment.dashboard.toss.TossApi
+import com.investment.dashboard.toss.TossDailyClose
 import com.investment.dashboard.toss.TossHolding
+import com.investment.dashboard.toss.TossMarketApi
+import com.investment.dashboard.toss.TossStock
 import com.investment.dashboard.toss.TossTransaction
 import java.math.BigDecimal
+import java.time.LocalDate
 
-class FakeTossApi : TossApi {
+class FakeTossApi :
+    TossApi,
+    TossMarketApi {
 
     var calls = 0
         private set
@@ -18,6 +24,10 @@ class FakeTossApi : TossApi {
     private var accountsFailure: RuntimeException? = null
     private var transactionsFailure: RuntimeException? = null
     private var onCall: () -> Unit = {}
+    private val stocks = mutableMapOf<String, TossStock>()
+    private val dailyCloses = mutableMapOf<String, List<TossDailyClose>>()
+    private val dailyClosesFailures = mutableMapOf<String, RuntimeException>()
+    private val dailyClosesRequests = mutableListOf<Pair<String, LocalDate>>()
 
     init {
         reset()
@@ -32,6 +42,10 @@ class FakeTossApi : TossApi {
         accountsFailure = null
         transactionsFailure = null
         onCall = {}
+        stocks.clear()
+        dailyCloses.clear()
+        dailyClosesFailures.clear()
+        dailyClosesRequests.clear()
     }
 
     fun givenAccounts(accounts: List<TossAccount>) {
@@ -86,5 +100,33 @@ class FakeTossApi : TossApi {
         calls++
         onCall()
         return usdKrwRate
+    }
+
+    fun givenStock(stock: TossStock) {
+        stocks[stock.symbol] = stock
+    }
+
+    fun givenDailyCloses(symbol: String, closes: List<TossDailyClose>) {
+        dailyCloses[symbol] = closes
+    }
+
+    fun failOnDailyCloses(symbol: String, error: RuntimeException) {
+        dailyClosesFailures[symbol] = error
+    }
+
+    fun dailyClosesRequests(): List<Pair<String, LocalDate>> = dailyClosesRequests.toList()
+
+    override fun stock(symbol: String): TossStock? {
+        calls++
+        onCall()
+        return stocks[symbol]
+    }
+
+    override fun dailyCloses(symbol: String, since: LocalDate): List<TossDailyClose> {
+        calls++
+        onCall()
+        dailyClosesRequests += symbol to since
+        dailyClosesFailures[symbol]?.let { throw it }
+        return dailyCloses[symbol].orEmpty().filterNot { it.date.isBefore(since) }.sortedBy { it.date }
     }
 }

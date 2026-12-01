@@ -7,6 +7,9 @@ import com.investment.dashboard.fx.FxRateRepository
 import com.investment.dashboard.holding.HoldingRepository
 import com.investment.dashboard.ledger.LedgerEntryRepository
 import com.investment.dashboard.support.TestClockConfiguration
+import com.investment.dashboard.toss.TossDailyClose
+import com.investment.dashboard.toss.TossHolding
+import com.investment.dashboard.watchlist.DailyPriceRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -24,6 +27,8 @@ import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
+import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.OffsetDateTime
 
 @SpringBootTest
@@ -59,6 +64,9 @@ class SyncApiTest {
     @Autowired
     lateinit var profileRepository: DividendProfileRepository
 
+    @Autowired
+    lateinit var dailyPriceRepository: DailyPriceRepository
+
     private lateinit var rest: RestTestClient
 
     @BeforeEach
@@ -70,6 +78,7 @@ class SyncApiTest {
         accountRepository.deleteAllInBatch()
         fxRateRepository.deleteAllInBatch()
         syncRunRepository.deleteAllInBatch()
+        dailyPriceRepository.deleteAllInBatch()
         fake.reset()
         val mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
         rest = RestTestClient.bindTo(mvc).build()
@@ -88,6 +97,26 @@ class SyncApiTest {
         assertThat(syncRunRepository.findAll()).singleElement()
             .returns(SyncTrigger.MANUAL) { it.triggerType }
             .returns(SyncStatus.SUCCEEDED) { it.status }
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("동기화하면 토스 보유 종목의 일봉도 받아 저장한다")
+    fun sync_stores_daily_closes_of_held_symbols() {
+        fake.givenHoldings(listOf(TossHolding("900110", "가나전자", "KR", "KRW", BigDecimal("12"), null)))
+        fake.givenDailyCloses("900110", listOf(TossDailyClose(LocalDate.parse("2026-11-20"), BigDecimal("45200"))))
+        rest.post().uri("/api/sync")
+            .exchange()
+            .expectStatus().isAccepted()
+
+        executor.runQueued()
+
+        assertThat(
+            dailyPriceRepository.findAll().map {
+                "${it.symbol} ${it.tradeDate} ${it.closePrice.toPlainString()}"
+            },
+        )
+            .containsExactly("900110 2026-11-20 45200.0000")
     }
 
     @Test

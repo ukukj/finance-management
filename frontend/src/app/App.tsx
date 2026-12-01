@@ -14,6 +14,7 @@ import { routes } from "./routes";
 const LoginPage = lazy(async () => ({ default: (await import("@/auth/LoginPage")).LoginPage }));
 const InputPage = lazy(async () => ({ default: (await import("@/mirae/InputPage")).InputPage }));
 const AccountsPage = lazy(async () => ({ default: (await import("@/accounts/AccountsPage")).AccountsPage }));
+const WatchlistPage = lazy(async () => ({ default: (await import("@/watchlist/WatchlistPage")).WatchlistPage }));
 
 export function App({ session }: { session: AuthSession }) {
   const [cache] = useState(createAppQueryCache);
@@ -56,6 +57,14 @@ export function App({ session }: { session: AuthSession }) {
               element={
                 <Suspense>
                   <AccountsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path={routes.watchlist}
+              element={
+                <Suspense>
+                  <WatchlistPage />
                 </Suspense>
               }
             />
