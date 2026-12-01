@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { LabeledInput } from "@/mirae/FieldError";
 
 import { isaBody, isaComplete, IsaFields, type IsaValue } from "./IsaFields";
+import { type PensionCreditBracket, pensionCreditBody, PensionCreditField } from "./PensionCreditField";
 import { useAccountWrites } from "./useAccountWrites";
 
 type AccountView = components["schemas"]["AccountView"];
@@ -14,6 +15,7 @@ interface Draft {
   name: string;
   isa: IsaValue;
   prior: string;
+  bracket: PensionCreditBracket | null;
 }
 
 function draftOf(account: AccountView): Draft {
@@ -25,6 +27,7 @@ function draftOf(account: AccountView): Draft {
       isaMaturityDate: account.isaMaturityDate ?? "",
     },
     prior: String(account.priorContributionTotal),
+    bracket: account.pensionCreditBracket ?? null,
   };
 }
 
@@ -37,6 +40,7 @@ export function AccountInfoForm({ account, online }: { account: AccountView; onl
   const [submitting, setSubmitting] = useState(false);
   const draft: Draft = { ...draftOf(account), ...edits };
   const isIsa = account.kind === "ISA";
+  const isPension = account.kind === "PENSION_SAVINGS";
   const canSave =
     online &&
     !submitting &&
@@ -56,6 +60,7 @@ export function AccountInfoForm({ account, online }: { account: AccountView; onl
         name: draft.name.trim(),
         ...(isIsa ? isaBody(draft.isa) : {}),
         priorContributionTotal: Number(draft.prior),
+        ...(isPension ? pensionCreditBody(draft.bracket) : {}),
       });
       setFailure(result.ok ? null : result);
       setSaved(result.ok);
@@ -91,6 +96,15 @@ export function AccountInfoForm({ account, online }: { account: AccountView; onl
               edit({ isa });
             }}
             errors={failure?.fields ?? {}}
+          />
+        )}
+        {isPension && (
+          <PensionCreditField
+            value={draft.bracket}
+            onChange={(bracket) => {
+              edit({ bracket });
+            }}
+            error={failure?.fields.pensionCreditBracket}
           />
         )}
         <LabeledInput

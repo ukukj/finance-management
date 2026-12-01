@@ -3,6 +3,7 @@ package com.investment.dashboard.taxcard
 import com.investment.dashboard.account.Account
 import com.investment.dashboard.account.AccountKind
 import com.investment.dashboard.account.AccountRepository
+import com.investment.dashboard.account.PensionCreditBracket
 import com.investment.dashboard.ledger.LedgerEntry
 import com.investment.dashboard.ledger.LedgerEntryRepository
 import com.investment.dashboard.ledger.LedgerEntryType
@@ -35,7 +36,8 @@ class TaxCardService(
         val deposits = depositsOf(accountId, today)
         return withRules(accountId) {
             val creditLimit = taxRules.get(today.year, TaxRuleKey.PENSION_SAVINGS_CREDIT_LIMIT)
-            TaxCardCalculator.pension(deposits.thisYear, creditLimit, today)
+            val creditRate = account.pensionCreditBracket?.let { taxRules.get(today.year, it.rateKey()) }
+            TaxCardCalculator.pension(deposits.thisYear, creditLimit, creditRate, today)
         }
     }
 
@@ -80,6 +82,11 @@ class TaxCardService(
 }
 
 private class Deposits(val beforeThisYear: BigDecimal, val thisYear: BigDecimal)
+
+private fun PensionCreditBracket.rateKey(): TaxRuleKey = when (this) {
+    PensionCreditBracket.LOW_INCOME -> TaxRuleKey.CREDIT_RATE_LOW_INCOME
+    PensionCreditBracket.HIGH_INCOME -> TaxRuleKey.CREDIT_RATE_HIGH_INCOME
+}
 
 private fun <T> noAccount(): Card<T> = Card(CardStatus.NO_ACCOUNT, null, null, null)
 

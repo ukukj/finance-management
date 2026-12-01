@@ -413,6 +413,92 @@ class AccountApiTest {
         }
     }
 
+    @Test
+    @DisplayName("연금저축 계좌를 세액공제율 구간과 함께 만들면 목록에 그 구간이 나온다")
+    fun created_pension_lists_its_credit_bracket() {
+        createAccount("""{"kind":"PENSION_SAVINGS","name":"미래에셋 연금저축","pensionCreditBracket":"LOW_INCOME"}""")
+
+        mvc.get("/api/accounts").andExpect {
+            status { isOk() }
+            jsonPath("$[0].pensionCreditBracket") { value("LOW_INCOME") }
+        }
+    }
+
+    @Test
+    @DisplayName("ISA 계좌에 세액공제율 구간을 주면 400 이고 pensionCreditBracket 을 알려 준다")
+    fun credit_bracket_on_isa_account_is_400() {
+        val result = mvc.post("/api/accounts") {
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"kind":"ISA","name":"미래에셋 ISA","isaType":"GENERAL","isaOpenDate":"2024-03-01",
+                |"isaMaturityDate":"2027-03-01","pensionCreditBracket":"LOW_INCOME"}
+            """.trimMargin()
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("INVALID_REQUEST") }
+            jsonPath("$.fields.pensionCreditBracket") { value("연금저축 계좌만 입력 가능") }
+        }.andReturn()
+
+        assertThat(fieldKeysOf(result)).containsExactly("pensionCreditBracket")
+        assertThat(accountRepository.count()).isZero()
+    }
+
+    @Test
+    @DisplayName("연금저축 계좌의 세액공제율 구간을 고치면 고친 구간을 돌려준다")
+    fun patch_changes_pension_credit_bracket() {
+        val id =
+            createAccount("""{"kind":"PENSION_SAVINGS","name":"미래에셋 연금저축","pensionCreditBracket":"LOW_INCOME"}""")
+
+        mvc.patch("/api/accounts/$id") {
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"pensionCreditBracket":"HIGH_INCOME"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.pensionCreditBracket") { value("HIGH_INCOME") }
+        }
+        assertThat(accountRepository.findByIdOrNull(id)?.pensionCreditBracket)
+            .isEqualTo(PensionCreditBracket.HIGH_INCOME)
+    }
+
+    @Test
+    @DisplayName("세액공제율 구간을 보내지 않고 계좌를 고치면 저장된 구간을 그대로 둔다")
+    fun patch_without_credit_bracket_keeps_stored_bracket() {
+        val id =
+            createAccount("""{"kind":"PENSION_SAVINGS","name":"미래에셋 연금저축","pensionCreditBracket":"LOW_INCOME"}""")
+
+        mvc.patch("/api/accounts/$id") {
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"연금 새 이름"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.pensionCreditBracket") { value("LOW_INCOME") }
+        }
+    }
+
+    @Test
+    @DisplayName("ISA 계좌에 세액공제율 구간을 고쳐 넣으면 400 이고 저장하지 않는다")
+    fun patch_credit_bracket_on_isa_account_is_400() {
+        val id = createAccount(
+            """{"kind":"ISA","name":"미래에셋 ISA","isaType":"GENERAL","isaOpenDate":"2024-03-01",
+                |"isaMaturityDate":"2027-03-01"}
+            """.trimMargin(),
+        )
+
+        val result = mvc.patch("/api/accounts/$id") {
+            with(csrf())
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"pensionCreditBracket":"HIGH_INCOME"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("INVALID_REQUEST") }
+        }.andReturn()
+
+        assertThat(fieldKeysOf(result)).containsExactly("pensionCreditBracket")
+        assertThat(accountRepository.findByIdOrNull(id)?.pensionCreditBracket).isNull()
+    }
+
     private fun createAccount(body: String): Long {
         val result = mvc.post("/api/accounts") {
             with(csrf())

@@ -62,7 +62,14 @@ export const noTaxAccounts: Schemas["TaxCardResponse"] = { pension: noAccountCar
 export const pensionOk: Schemas["CardPensionFigures"] = {
   status: "OK",
   accountId: 2,
-  figures: { paidThisYear: 4200000, creditLimit: 6000000, remaining: 1800000, daysLeft: 29, monthlyNeeded: 1800000 },
+  figures: {
+    paidThisYear: 4200000,
+    creditLimit: 6000000,
+    remaining: 1800000,
+    daysLeft: 29,
+    monthlyNeeded: 1800000,
+    credit: null,
+  },
   missingRuleYear: null,
 };
 

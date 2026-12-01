@@ -6,6 +6,7 @@ import com.investment.dashboard.account.AccountKind
 import com.investment.dashboard.account.AccountRepository
 import com.investment.dashboard.account.Broker
 import com.investment.dashboard.account.IsaType
+import com.investment.dashboard.account.PensionCreditBracket
 import com.investment.dashboard.dividend.DividendProfileRepository
 import com.investment.dashboard.holding.HoldingRepository
 import com.investment.dashboard.ledger.LedgerEntry
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -176,7 +179,7 @@ class TaxCardApiTest {
             content {
                 json(
                     """{"pension":{"status":"OK","accountId":$pensionId,"figures":{"paidThisYear":4700000,
-                        |"creditLimit":6000000,"remaining":1300000,"daysLeft":39,"monthlyNeeded":650000},
+                        |"creditLimit":6000000,"remaining":1300000,"daysLeft":39,"monthlyNeeded":650000,"credit":null},
                         |"missingRuleYear":null},
                         |"isa":{"status":"OK","accountId":$isaId,"figures":{"annualAvailable":45000000,
                         |"paidThisYear":5000000,"remaining":40000000,"maturityDate":"2027-03-01",
@@ -317,12 +320,59 @@ class TaxCardApiTest {
             .hasCauseInstanceOf(ArithmeticException::class.java)
     }
 
+    @ParameterizedTest(name = "{0} 은 {1} 로 {2}원")
+    @CsvSource("LOW_INCOME, 0.165, 775500", "HIGH_INCOME, 0.132, 620400")
+    @WithMockUser
+    @DisplayName("세액공제율 구간을 정한 연금저축 계좌는 그 구간 세율로 세액공제 예상을 준다")
+    fun pension_credit_uses_rate_of_the_accounts_bracket(bracket: PensionCreditBracket, rate: Double, expected: Long) {
+        val pensionId = pensionAccount(bracket)
+        deposit(pensionId, "2026-11-22", "4700000")
+
+        mvc.get("/api/tax-cards").andExpect {
+            status { isOk() }
+            jsonPath("$.pension.figures.credit.rate") { value(rate) }
+            jsonPath("$.pension.figures.credit.expected") { value(expected) }
+        }
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("세액공제율 구간을 정하지 않은 연금저축 계좌는 OK 이고 세액공제 예상만 null 이다")
+    fun pension_without_bracket_is_ok_with_null_credit() {
+        val pensionId = pensionAccount()
+        deposit(pensionId, "2026-11-22", "4700000")
+
+        mvc.get("/api/tax-cards").andExpect {
+            status { isOk() }
+            content { json("""{"pension":{"status":"OK","figures":{"paidThisYear":4700000,"credit":null}}}""") }
+        }
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("세액공제율 구간을 정했는데 그해 세율 값이 없으면 RULES_MISSING 이다")
+    fun pension_with_bracket_but_missing_rate_rule_is_rules_missing() {
+        addRules(TaxRule(2030, TaxRuleKey.PENSION_SAVINGS_CREDIT_LIMIT, BigDecimal("6000000")))
+        val pensionId = pensionAccount(PensionCreditBracket.LOW_INCOME)
+        clock.set(OffsetDateTime.parse("2030-03-01T10:00+09:00").toInstant())
+
+        mvc.get("/api/tax-cards").andExpect {
+            status { isOk() }
+            jsonPath("$.pension.status") { value("RULES_MISSING") }
+            jsonPath("$.pension.accountId") { value(pensionId) }
+            jsonPath("$.pension.missingRuleYear") { value(2030) }
+        }
+    }
+
     private fun addRules(vararg rules: TaxRule) {
         addedRules += taxRuleRepository.saveAll(rules.asList())
     }
 
-    private fun pensionAccount(): Long =
-        accountRepository.save(Account(AccountKind.PENSION_SAVINGS, Broker.MIRAE, "미래에셋 연금저축")).id!!
+    private fun pensionAccount(bracket: PensionCreditBracket? = null): Long {
+        val account = Account(AccountKind.PENSION_SAVINGS, Broker.MIRAE, "미래에셋 연금저축")
+        account.pensionCreditBracket = bracket
+        return accountRepository.save(account).id!!
+    }
 
     private fun isaAccount(openDate: String, maturityDate: String, priorTotal: String): Long {
         val account = Account(AccountKind.ISA, Broker.MIRAE, "미래에셋 ISA")

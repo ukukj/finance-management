@@ -23,7 +23,8 @@ class AccountService(
     @Transactional
     fun create(request: CreateAccountRequest): Long {
         val errors = kindErrors(request.kind) +
-            isaErrors(request.kind, request.isaType, request.isaOpenDate, request.isaMaturityDate)
+            isaErrors(request.kind, request.isaType, request.isaOpenDate, request.isaMaturityDate) +
+            pensionErrors(request.kind, request.pensionCreditBracket)
         if (errors.isNotEmpty()) {
             throw InvalidRequestException(errors)
         }
@@ -32,6 +33,7 @@ class AccountService(
         account.isaOpenDate = request.isaOpenDate
         account.isaMaturityDate = request.isaMaturityDate
         account.priorContributionTotal = request.priorContributionTotal ?: BigDecimal.ZERO
+        account.pensionCreditBracket = request.pensionCreditBracket
         val id = checkNotNull(accountRepository.save(account).id)
         val contributed = request.contributedThisYear
         if (contributed != null && contributed.signum() > 0) {
@@ -48,7 +50,8 @@ class AccountService(
         val isaType = request.isaType ?: account.isaType
         val openDate = request.isaOpenDate ?: account.isaOpenDate
         val maturityDate = request.isaMaturityDate ?: account.isaMaturityDate
-        val errors = isaErrors(account.kind, isaType, openDate, maturityDate)
+        val bracket = request.pensionCreditBracket ?: account.pensionCreditBracket
+        val errors = isaErrors(account.kind, isaType, openDate, maturityDate) + pensionErrors(account.kind, bracket)
         if (errors.isNotEmpty()) {
             throw InvalidRequestException(errors)
         }
@@ -57,6 +60,7 @@ class AccountService(
         account.isaOpenDate = openDate
         account.isaMaturityDate = maturityDate
         account.priorContributionTotal = request.priorContributionTotal ?: account.priorContributionTotal
+        account.pensionCreditBracket = bracket
         return account.toView()
     }
 }
@@ -78,5 +82,12 @@ private fun isaErrors(
     val maturityNotAfterOpen = openDate != null && maturityDate != null && !maturityDate.isAfter(openDate)
     return missing + if (maturityNotAfterOpen) mapOf("isaMaturityDate" to "가입일 뒤여야 함") else emptyMap()
 }
+
+private fun pensionErrors(kind: AccountKind, bracket: PensionCreditBracket?): Map<String, String> =
+    if (kind != AccountKind.PENSION_SAVINGS && bracket != null) {
+        mapOf("pensionCreditBracket" to "연금저축 계좌만 입력 가능")
+    } else {
+        emptyMap()
+    }
 
 private const val INITIAL_DEPOSIT_MEMO = "초기 입력"

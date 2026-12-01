@@ -160,6 +160,29 @@ describe("계좌 추가", () => {
       { kind: "PENSION_SAVINGS", name: "가상 새 연금", priorContributionTotal: 1200000, contributedThisYear: 300000 },
     ]);
   });
+
+  it("연금저축 계좌 추가에서 고른 세액공제율 구간을 함께 보낸다", async () => {
+    const posted: unknown[] = [];
+    server.use(
+      accountsServe([]),
+      http.post("/api/accounts", async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json<Schemas["AccountCreated"]>({ id: 4 }, { status: 201 });
+      }),
+    );
+    renderAccountsPage();
+    const dialog = await openAddAccount();
+
+    await choose(dialog, "종류", "연금저축");
+    fireEvent.change(within(dialog).getByLabelText("이름"), { target: { value: "가상 새 연금" } });
+    await choose(dialog, "세액공제율 구간", "총급여 5,500만원 이하");
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "계좌 추가" })).not.toBeInTheDocument();
+    });
+    expect(posted).toEqual([{ kind: "PENSION_SAVINGS", name: "가상 새 연금", pensionCreditBracket: "LOW_INCOME" }]);
+  });
 });
 
 describe("미래에셋 계좌 정보", () => {
@@ -221,6 +244,45 @@ describe("미래에셋 계좌 정보", () => {
     await within(info).findByText("저장했습니다.");
     expect(within(info).queryByRole("combobox", { name: "ISA 유형" })).not.toBeInTheDocument();
     expect(patched).toEqual([{ name: "가상 연금", priorContributionTotal: 500000 }]);
+  });
+
+  it("세액공제율 구간 칸은 연금저축 계좌 정보에만 있다", async () => {
+    server.use(accountsServe([isaWithDates, pensionAccount]));
+    renderAccountsPage();
+
+    const pensionInfo = await findInfoForm("연금저축 · 가상 연금");
+    const isaInfo = await findInfoForm("ISA · 가상 ISA");
+
+    expect(within(pensionInfo).getByRole("combobox", { name: "세액공제율 구간" })).toBeInTheDocument();
+    expect(within(isaInfo).queryByRole("combobox", { name: "세액공제율 구간" })).not.toBeInTheDocument();
+  });
+
+  it("저장된 세액공제율 구간이 칸에 골라져 있다", async () => {
+    server.use(accountsServe([{ ...pensionAccount, pensionCreditBracket: "LOW_INCOME" }]));
+    renderAccountsPage();
+
+    const info = await findInfoForm("연금저축 · 가상 연금");
+
+    expect(within(info).getByRole("combobox", { name: "세액공제율 구간" })).toHaveTextContent("총급여 5,500만원 이하");
+  });
+
+  it("연금저축 계좌 정보에서 세액공제율 구간을 고르면 그 구간으로 저장한다", async () => {
+    const patched: unknown[] = [];
+    server.use(
+      accountsServe([pensionAccount]),
+      http.patch("/api/accounts/3", async ({ request }) => {
+        patched.push(await request.json());
+        return HttpResponse.json<Schemas["AccountView"]>({ ...pensionAccount, pensionCreditBracket: "HIGH_INCOME" });
+      }),
+    );
+    renderAccountsPage();
+    const info = await findInfoForm("연금저축 · 가상 연금");
+
+    await choose(info, "세액공제율 구간", "총급여 5,500만원 초과");
+    fireEvent.click(within(info).getByRole("button", { name: "저장" }));
+
+    await within(info).findByText("저장했습니다.");
+    expect(patched).toEqual([{ name: "가상 연금", priorContributionTotal: 0, pensionCreditBracket: "HIGH_INCOME" }]);
   });
 });
 
