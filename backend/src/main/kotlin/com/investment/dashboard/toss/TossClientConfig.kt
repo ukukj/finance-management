@@ -15,4 +15,7 @@ class TossClientConfig {
         val requestFactory = ClientHttpRequestFactoryBuilder.detect().build(settings)
         return TossClient(restClientBuilder.requestFactory(requestFactory), properties, sleeper)
     }
+
+    @Bean
+    fun tossMarketClient(tossClient: TossClient): TossMarketClient = TossMarketClient(tossClient)
 }

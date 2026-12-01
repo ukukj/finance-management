@@ -19,6 +19,9 @@ export function HeaderMenu({ onLogout }: { onLogout: () => void }) {
             <Menu.LinkItem className={itemClass} render={<Link to={routes.accounts} />}>
               계좌 관리
             </Menu.LinkItem>
+            <Menu.LinkItem className={itemClass} render={<Link to={routes.watchlist} />}>
+              관심종목
+            </Menu.LinkItem>
             <Menu.Item className={itemClass} onClick={onLogout}>
               로그아웃
             </Menu.Item>

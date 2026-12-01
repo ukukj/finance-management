@@ -6,6 +6,8 @@ export const queryRoots = {
   holdings: "holdings",
   ledgerEntries: "ledger-entries",
   syncLatest: "sync-latest",
+  watchlist: "watchlist",
+  principles: "principles",
 } as const;
 
 export const queryKeys = {
@@ -17,4 +19,6 @@ export const queryKeys = {
   ledgerEntries: (accountId: number) => [queryRoots.ledgerEntries, accountId] as const,
   ledgerEntriesUpTo: (accountId: number, limit: number) => [queryRoots.ledgerEntries, accountId, limit] as const,
   syncLatest: [queryRoots.syncLatest] as const,
+  watchlist: [queryRoots.watchlist] as const,
+  principles: [queryRoots.principles] as const,
 };
