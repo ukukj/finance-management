@@ -9,7 +9,10 @@ data class PensionFigures(
     val remaining: Long,
     val daysLeft: Long,
     val monthlyNeeded: Long,
+    val credit: PensionCredit?,
 )
+
+data class PensionCredit(val rate: BigDecimal, val expected: Long)
 
 data class IsaFigures(
     val annualAvailable: Long,

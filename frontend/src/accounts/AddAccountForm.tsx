@@ -9,6 +9,7 @@ import { describedBy, FieldError, LabeledInput } from "@/mirae/FieldError";
 
 import { emptyIsa, isaBody, isaComplete, IsaFields, type IsaValue } from "./IsaFields";
 import { kindLabel } from "./kindLabel";
+import { type PensionCreditBracket, pensionCreditBody, PensionCreditField } from "./PensionCreditField";
 import { useAccountWrites } from "./useAccountWrites";
 
 type NewKind = "ISA" | "PENSION_SAVINGS";
@@ -32,6 +33,7 @@ export function AddAccountForm({ online }: { online: boolean }) {
   const [isa, setIsa] = useState<IsaValue>(emptyIsa);
   const [prior, setPrior] = useState("");
   const [contributed, setContributed] = useState("");
+  const [bracket, setBracket] = useState<PensionCreditBracket | null>(null);
   const [failure, setFailure] = useState<WriteFailure | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const canSave = online && !submitting && kind !== null && name.trim() !== "" && (kind !== "ISA" || isaComplete(isa));
@@ -42,6 +44,7 @@ export function AddAccountForm({ online }: { online: boolean }) {
     setIsa(emptyIsa);
     setPrior("");
     setContributed("");
+    setBracket(null);
     setFailure(null);
     setOpen(true);
   }
@@ -55,6 +58,7 @@ export function AddAccountForm({ online }: { online: boolean }) {
         ...(chosenKind === "ISA" ? isaBody(isa) : {}),
         priorContributionTotal: optionalAmount(prior),
         contributedThisYear: optionalAmount(contributed),
+        ...(chosenKind === "PENSION_SAVINGS" ? pensionCreditBody(bracket) : {}),
       });
       if (!result.ok) {
         setFailure(result);
@@ -110,6 +114,9 @@ export function AddAccountForm({ online }: { online: boolean }) {
               error={failure?.fields.name}
             />
             {kind === "ISA" && <IsaFields value={isa} onChange={setIsa} errors={failure?.fields ?? {}} />}
+            {kind === "PENSION_SAVINGS" && (
+              <PensionCreditField value={bracket} onChange={setBracket} error={failure?.fields.pensionCreditBracket} />
+            )}
             <LabeledInput
               label="앱에 기록하지 않은 이전 납입액"
               type="number"

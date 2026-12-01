@@ -39,6 +39,41 @@ describe("절세 카드", () => {
     expect(within(card).getByText("월 1,800,000원씩")).toBeInTheDocument();
   });
 
+  it("세액공제율 구간을 정한 연금저축 카드는 그 세율로 계산한 세액공제 예상을 보인다", async () => {
+    server.use(
+      taxCardsServe({
+        pension: {
+          ...pensionOk,
+          figures: {
+            paidThisYear: 4200000,
+            creditLimit: 6000000,
+            remaining: 1800000,
+            daysLeft: 29,
+            monthlyNeeded: 1800000,
+            credit: { rate: 0.165, expected: 693000 },
+          },
+        },
+        isa: noAccountCard,
+      }),
+    );
+
+    renderDashboard();
+
+    const card = await screen.findByRole("group", { name: "연금저축" });
+    expect(within(card).getByText("세액공제 예상 693,000원 (16.5%)")).toBeInTheDocument();
+    expect(within(card).queryByRole("link", { name: "세액공제율 구간 설정" })).not.toBeInTheDocument();
+  });
+
+  it("세액공제율 구간을 정하지 않은 연금저축 카드는 '세액공제율 구간 설정'으로 계좌 관리에 잇는다", async () => {
+    server.use(taxCardsServe({ pension: pensionOk, isa: noAccountCard }));
+
+    renderDashboard();
+
+    const card = await screen.findByRole("group", { name: "연금저축" });
+    expect(within(card).getByRole("link", { name: "세액공제율 구간 설정" })).toHaveAttribute("href", "/accounts");
+    expect(within(card).queryByText(/세액공제 예상/)).not.toBeInTheDocument();
+  });
+
   it("ISA 카드는 올해 납입 가능액 대비 납입액, 만기일, 연금 이전 마감일을 보인다", async () => {
     server.use(taxCardsServe({ pension: noAccountCard, isa: isaOk }));
 

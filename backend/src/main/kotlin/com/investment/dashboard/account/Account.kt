@@ -45,4 +45,8 @@ class Account(
 
     @Column(comment = "앱 기록 이전 누적 납입액 (원, ISA 이월 한도 계산용)")
     var priorContributionTotal: BigDecimal = BigDecimal.ZERO
+
+    @Column(comment = "연금저축 세액공제율 구간 (LOW_INCOME 총급여 기준 이하, HIGH_INCOME 초과)")
+    @Enumerated(EnumType.STRING)
+    var pensionCreditBracket: PensionCreditBracket? = null
 }

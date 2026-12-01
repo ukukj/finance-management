@@ -9,6 +9,10 @@ type Schemas = components["schemas"];
 
 const TITLE = "절세 계좌";
 
+const LINK_CLASS = "font-medium text-primary underline underline-offset-4";
+
+const percent = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 });
+
 interface Card<F> {
   status: Schemas["CardPensionFigures"]["status"];
   figures?: F | null;
@@ -19,7 +23,7 @@ function cardBody<F>(card: Card<F>, renderFigures: (figures: F) => ReactNode): R
   switch (card.status) {
     case "NO_ACCOUNT":
       return (
-        <Link to={routes.accounts} className="font-medium text-primary underline underline-offset-4">
+        <Link to={routes.accounts} className={LINK_CLASS}>
           계좌 추가
         </Link>
       );
@@ -51,10 +55,22 @@ function CardRow<F>({
   );
 }
 
+function pensionCredit(credit: Schemas["PensionFigures"]["credit"]) {
+  if (credit == null) {
+    return (
+      <Link to={routes.accounts} className={LINK_CLASS}>
+        세액공제율 구간 설정
+      </Link>
+    );
+  }
+  return <p>{`세액공제 예상 ${formatKrw(credit.expected)} (${percent.format(credit.rate)})`}</p>;
+}
+
 function pensionFigures(figures: Schemas["PensionFigures"]) {
   return (
     <>
       <p>{`올해 납입 ${formatKrw(figures.paidThisYear)} / 세액공제 한도 ${formatKrw(figures.creditLimit)}`}</p>
+      {pensionCredit(figures.credit)}
       <p className="text-muted-foreground">{`12월 31일까지 ${String(figures.daysLeft)}일`}</p>
       <p className="text-muted-foreground">{`월 ${formatKrw(figures.monthlyNeeded)}씩`}</p>
     </>

@@ -22,6 +22,7 @@ data class CreateAccountRequest(
     @field:PositiveOrZero
     @field:Digits(integer = 16, fraction = 4)
     val contributedThisYear: BigDecimal? = null,
+    val pensionCreditBracket: PensionCreditBracket? = null,
 )
 
 data class UpdateAccountRequest(
@@ -34,6 +35,7 @@ data class UpdateAccountRequest(
     @field:PositiveOrZero
     @field:Digits(integer = 16, fraction = 4)
     val priorContributionTotal: BigDecimal? = null,
+    val pensionCreditBracket: PensionCreditBracket? = null,
 )
 
 data class AccountCreated(val id: Long)
@@ -47,6 +49,7 @@ data class AccountView(
     val isaOpenDate: LocalDate?,
     val isaMaturityDate: LocalDate?,
     val priorContributionTotal: BigDecimal,
+    val pensionCreditBracket: PensionCreditBracket?,
 )
 
 fun Account.toView(): AccountView = AccountView(
@@ -58,4 +61,5 @@ fun Account.toView(): AccountView = AccountView(
     isaOpenDate = isaOpenDate,
     isaMaturityDate = isaMaturityDate,
     priorContributionTotal = priorContributionTotal,
+    pensionCreditBracket = pensionCreditBracket,
 )
