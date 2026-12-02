@@ -71,7 +71,7 @@ npm run gen:api
 npm run check
 ```
 
-`gen:api` → `typecheck` → `lint` → `format:check` → `test` → `build` 를 차례로 돌리고 하나라도 실패하면 멈춘다. CI 의 `check` job 도 같은 명령을 돌린다. 포맷은 `npm run format` 으로 맞춘다.
+`gen:api` → `typecheck` → `lint` → `format:check` → `test` → `build` 를 차례로 돌리고 하나라도 실패하면 멈춘다. CI 의 `lint-test-and-build-pwa` job(`.github/workflows/lint-test-and-build-pwa.yml`)도 같은 명령을 돌린다. 포맷은 `npm run format` 으로 맞춘다.
 
 ## 빌드와 PWA
 

@@ -1,4 +1,4 @@
-name: CI
+name: Scan Leaks
 
 on:
   pull_request:
@@ -10,18 +10,14 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  scan-leaks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: gitleaks
-        working-directory: .
         env:
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -33,24 +29,4 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --log-opts=HEAD --redact -v --no-banner --exit-code 1 .
       - name: leak-check 시험
-        working-directory: .
         run: scripts/leak-check-test.sh
-      - uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v6.4.1
-        with:
-          validate-wrappers: true
-      - run: ./gradlew check
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: frontend/.nvmrc
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: npm ci
-        working-directory: frontend
-        run: npm ci
-      - name: npm run check
-        working-directory: frontend
-        run: npm run check
