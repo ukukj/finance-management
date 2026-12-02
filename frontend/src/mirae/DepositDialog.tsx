@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 
 import { AccountSelect } from "./AccountSelect";
 import { LabeledInput } from "./FieldError";
@@ -83,6 +84,7 @@ export function DepositDialog({ accounts, defaultAccountId, today, online }: Ent
               onChange={(event) => {
                 setAmount(event.target.value);
               }}
+              preview={koreanUnitPreview(amount, "원")}
               error={failure?.fields.amount}
             />
             {failure !== null && (

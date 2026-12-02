@@ -3,9 +3,10 @@ import { type ReactNode, useId, useState } from "react";
 import { kindLabel } from "@/accounts/kindLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 import { formatKrw } from "@/format/money";
 
-import { describedBy, FieldError } from "./FieldError";
+import { describedBy, FieldError, FieldPreview } from "./FieldError";
 import type { HoldingLookup } from "./holdingLookup";
 import { isInMonth, monthNumber, prefillDate } from "./prefillDate";
 import type { PendingDividend, PendingDividends } from "./usePendingDividends";
@@ -98,6 +99,7 @@ function PendingRow({ item, name, draft, saved, failure, disabled, onDraftChange
               }}
               {...describedBy(amountErrorId, amountError)}
             />
+            <FieldPreview text={koreanUnitPreview(draft.amount, "원")} />
             <FieldError id={amountErrorId} message={amountError} />
           </div>
           <Button disabled={disabled} onClick={onConfirm}>

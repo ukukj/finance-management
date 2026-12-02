@@ -106,6 +106,27 @@ describe("미래에셋 입력 화면", () => {
     expect(screen.queryByRole("dialog", { name: "납입" })).not.toBeInTheDocument();
   });
 
+  it("+ 납입 금액을 입력하면 한글 단위 미리보기를 입력칸 아래에 보인다", async () => {
+    renderInputPage();
+    fireEvent.click(await screen.findByRole("button", { name: "+ 납입" }));
+    const dialog = await screen.findByRole("dialog", { name: "납입" });
+
+    fireEvent.change(within(dialog).getByLabelText("금액"), { target: { value: "1234567" } });
+
+    expect(within(dialog).getByText("123만 4,567원")).toBeInTheDocument();
+  });
+
+  it("+ 예정에 없던 배당 금액을 입력하면 한글 단위 미리보기를 보인다", async () => {
+    server.use(holdingsServe(2, []), holdingsServe(3, []));
+    renderInputPage();
+    fireEvent.click(await screen.findByRole("button", { name: "+ 예정에 없던 배당" }));
+    const dialog = await screen.findByRole("dialog", { name: "예정에 없던 배당" });
+
+    fireEvent.change(within(dialog).getByLabelText("금액"), { target: { value: "52000" } });
+
+    expect(within(dialog).getByText("5만 2,000원")).toBeInTheDocument();
+  });
+
   it("+ 예정에 없던 배당은 그 계좌 보유 종목 중에서 고른다", async () => {
     const posted: unknown[] = [];
     server.use(

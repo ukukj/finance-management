@@ -254,6 +254,16 @@ describe("미래에셋 확인 대기 목록", () => {
     expect(posted).toEqual([{ symbol: "X1", date: "2026-12-03", amount: 21000 }]);
   });
 
+  it("확인 대기 금액을 고치면 고친 금액의 한글 단위 미리보기를 보인다", async () => {
+    server.use(pendingServes(2, [{ symbol: "X1", month: "2026-12", expectedKrw: 21000 }]));
+    renderInputPage();
+    const item = await findPendingItem("2026년 12월", "ISA X1");
+
+    fireEvent.change(within(item).getByLabelText("금액"), { target: { value: "31200" } });
+
+    expect(within(item).getByText("3만 1,200원")).toBeInTheDocument();
+  });
+
   it("저장이 400 이면 fields 의 문구를 그 입력칸 옆에 보인다", async () => {
     server.use(
       pendingServes(2, [{ symbol: "X1", month: "2026-12", expectedKrw: 21000 }]),

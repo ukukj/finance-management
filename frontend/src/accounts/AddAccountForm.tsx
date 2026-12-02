@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 import { describedBy, FieldError, LabeledInput } from "@/mirae/FieldError";
 
 import { emptyIsa, isaBody, isaComplete, IsaFields, type IsaValue } from "./IsaFields";
@@ -125,6 +126,7 @@ export function AddAccountForm({ online }: { online: boolean }) {
               onChange={(event) => {
                 setPrior(event.target.value);
               }}
+              preview={koreanUnitPreview(prior, "원")}
               error={failure?.fields.priorContributionTotal}
             />
             <LabeledInput
@@ -135,6 +137,7 @@ export function AddAccountForm({ online }: { online: boolean }) {
               onChange={(event) => {
                 setContributed(event.target.value);
               }}
+              preview={koreanUnitPreview(contributed, "원")}
               error={failure?.fields.contributedThisYear}
             />
             {failure !== null && (

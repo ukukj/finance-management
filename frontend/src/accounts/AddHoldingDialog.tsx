@@ -3,6 +3,7 @@ import { type SubmitEvent, useState } from "react";
 import type { WriteFailure } from "@/api/writeResult";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 import { LabeledInput } from "@/mirae/FieldError";
 
 import { useAccountWrites } from "./useAccountWrites";
@@ -97,6 +98,7 @@ export function AddHoldingDialog({
               onChange={(event) => {
                 setQuantity(event.target.value);
               }}
+              preview={koreanUnitPreview(quantity, "주")}
               error={failure?.fields.quantity}
             />
             {failure !== null && (

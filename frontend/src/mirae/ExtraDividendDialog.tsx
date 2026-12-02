@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 
 import { AccountSelect } from "./AccountSelect";
 import type { EntryDialogProps } from "./DepositDialog";
@@ -113,6 +114,7 @@ export function ExtraDividendDialog({ accounts, defaultAccountId, today, online 
               onChange={(event) => {
                 setAmount(event.target.value);
               }}
+              preview={koreanUnitPreview(amount, "원")}
               error={failure?.fields.amount}
             />
             {failure !== null && (
