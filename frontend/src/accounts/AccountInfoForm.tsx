@@ -3,6 +3,7 @@ import { type SubmitEvent, useId, useState } from "react";
 import type { components } from "@/api/schema.gen";
 import type { WriteFailure } from "@/api/writeResult";
 import { Button } from "@/components/ui/button";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 import { LabeledInput } from "@/mirae/FieldError";
 
 import { isaBody, isaComplete, IsaFields, type IsaValue } from "./IsaFields";
@@ -115,6 +116,7 @@ export function AccountInfoForm({ account, online }: { account: AccountView; onl
           onChange={(event) => {
             edit({ prior: event.target.value });
           }}
+          preview={koreanUnitPreview(draft.prior, "원")}
           error={failure?.fields.priorContributionTotal}
         />
         {failure !== null && (

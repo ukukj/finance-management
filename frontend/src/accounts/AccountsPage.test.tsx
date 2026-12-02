@@ -183,9 +183,34 @@ describe("계좌 추가", () => {
     });
     expect(posted).toEqual([{ kind: "PENSION_SAVINGS", name: "가상 새 연금", pensionCreditBracket: "LOW_INCOME" }]);
   });
+
+  it("계좌 추가의 두 납입액 칸은 각자 입력한 금액의 한글 단위 미리보기를 보인다", async () => {
+    renderAccountsPage();
+    await screen.findByRole("region", { name: "토스 · 가상 토스" });
+    const dialog = await openAddAccount();
+
+    await choose(dialog, "종류", "연금저축");
+    fireEvent.change(within(dialog).getByLabelText("앱에 기록하지 않은 이전 납입액"), {
+      target: { value: "1200000" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("올해 지금까지 납입액"), { target: { value: "300000" } });
+
+    expect(within(dialog).getByText("120만원")).toBeInTheDocument();
+    expect(within(dialog).getByText("30만원")).toBeInTheDocument();
+  });
 });
 
 describe("미래에셋 계좌 정보", () => {
+  it("계좌 정보의 이전 납입액을 고치면 고친 금액의 한글 단위 미리보기를 보인다", async () => {
+    server.use(accountsServe([{ ...pensionAccount, priorContributionTotal: 2400000 }]));
+    renderAccountsPage();
+    const info = await findInfoForm("연금저축 · 가상 연금");
+
+    fireEvent.change(within(info).getByLabelText("앱에 기록하지 않은 이전 납입액"), { target: { value: "3500000" } });
+
+    expect(within(info).getByText("350만원")).toBeInTheDocument();
+  });
+
   it("이전 납입액 칸 이름은 '앱에 기록하지 않은 이전 납입액'이다", async () => {
     server.use(accountsServe([{ ...pensionAccount, priorContributionTotal: 2400000 }]));
     renderAccountsPage();
@@ -306,6 +331,16 @@ describe("미래에셋 보유 종목", () => {
     expect(put).toEqual([{ name: "가상배당A", quantity: 250 }]);
   });
 
+  it("미래에셋 보유 수량을 고치면 고친 수량의 주 단위 미리보기를 보인다", async () => {
+    server.use(holdingsServe(2, [miraeHolding]));
+    renderAccountsPage();
+    const holding = await findHolding("ISA · 가상 ISA", "가상배당A");
+
+    fireEvent.change(within(holding).getByLabelText("수량"), { target: { value: "12345" } });
+
+    expect(within(holding).getByText("1만 2,345주")).toBeInTheDocument();
+  });
+
   it("보유 수량 저장이 서버 오류로 실패하면 일반 실패 문구를 보이고 고친 값을 남긴다", async () => {
     server.use(holdingsServe(2, [miraeHolding]), http.put("/api/accounts/2/holdings/X1", serverError));
     renderAccountsPage();
@@ -375,6 +410,18 @@ describe("미래에셋 보유 종목", () => {
       expect(screen.queryByRole("dialog", { name: "종목 추가" })).not.toBeInTheDocument();
     });
     expect(put).toEqual(['/api/accounts/2/holdings/X9 {"name":"가상배당C","quantity":30}']);
+  });
+
+  it("종목 추가 수량을 입력하면 원이 아니라 주 단위 미리보기를 보인다", async () => {
+    renderAccountsPage();
+    const isa = await screen.findByRole("region", { name: "ISA · 가상 ISA" });
+    await within(isa).findByText("보유 종목이 없습니다.");
+
+    fireEvent.click(within(isa).getByRole("button", { name: "종목 추가" }));
+    const dialog = await screen.findByRole("dialog", { name: "종목 추가" });
+    fireEvent.change(within(dialog).getByLabelText("수량"), { target: { value: "12345" } });
+
+    expect(within(dialog).getByText("1만 2,345주")).toBeInTheDocument();
   });
 
   it("이미 보유한 종목코드로는 종목을 추가할 수 없다", async () => {

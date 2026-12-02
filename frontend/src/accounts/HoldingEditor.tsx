@@ -5,8 +5,9 @@ import { useApi } from "@/api/ApiContext";
 import type { components } from "@/api/schema.gen";
 import type { WriteFailure } from "@/api/writeResult";
 import { Button } from "@/components/ui/button";
+import { koreanUnitPreview } from "@/format/koreanUnit";
 import { formatPerShare } from "@/format/money";
-import { LabeledInput } from "@/mirae/FieldError";
+import { FieldPreview, LabeledInput } from "@/mirae/FieldError";
 
 import { AddHoldingDialog } from "./AddHoldingDialog";
 import { DeleteHoldingDialog } from "./DeleteHoldingDialog";
@@ -95,6 +96,7 @@ function QuantityForm({ accountId, holding, online }: { accountId: number; holdi
           {saved ? "저장했습니다." : null}
         </p>
       </div>
+      <FieldPreview text={koreanUnitPreview(value, "주")} />
       {failure !== null && (
         <p role="alert" className="text-sm text-destructive">
           {failure.message}
