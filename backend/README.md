@@ -13,7 +13,7 @@
 docker compose up -d
 ```
 
-`postgres:17` 컨테이너가 `127.0.0.1:5432` 에 뜬다. DB 이름·사용자·비밀번호는 모두 `investment` 이고 `application-local.yml` 이 이 값을 쓴다. 데이터는 볼륨 `investment-dashboard_postgres-data` 에 남는다.
+`postgres:18` 컨테이너가 `127.0.0.1:5432` 에 뜬다. DB 이름·사용자·비밀번호는 모두 `investment` 이고 `application-local.yml` 이 이 값을 쓴다. 데이터는 볼륨 `investment-dashboard_postgresql-data` 에 남는다. 18 부터 이미지의 데이터 경로가 `/var/lib/postgresql/18/docker` 로 바뀌어서 볼륨을 `/var/lib/postgresql` 에 붙인다.
 
 ## 환경변수
 
