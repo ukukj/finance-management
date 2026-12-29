@@ -5,9 +5,7 @@ on:
     branches: [main]
     types: [opened, ready_for_review]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   enable:
@@ -17,5 +15,5 @@ jobs:
     steps:
       - run: gh pr merge --auto --merge "$PR_URL"
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
