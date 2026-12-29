@@ -71,6 +71,10 @@ tasks.test {
     inputs.files("../openapi/dashboard-api.json").withPropertyName("openApiDocument")
 }
 
+tasks.bootJar {
+    archiveFileName = "application.jar"
+}
+
 ktlint {
     version.set("1.8.0")
 }
